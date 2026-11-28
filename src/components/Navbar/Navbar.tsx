@@ -10,7 +10,7 @@ export const Navbar = () => {
                 <Link to="/verificar-certificado" className='text-body-md font-medium text-muted-foreground'>Verificar Certificado</Link>
             </div>
             <div className='flex items-center gap-2'>
-                <Button variant={'ghost'}>Entrar</Button>
+                <Button variant={'ghost'} nativeButton={false} render={<Link to="/login" />}>Entrar</Button>
                 <Button>Criar Conta</Button>
             </div>
         </nav>
