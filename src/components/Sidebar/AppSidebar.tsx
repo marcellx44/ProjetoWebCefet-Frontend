@@ -53,7 +53,7 @@ export const AppSidebar = ({ perfil = "admin", nome }: AppSidebarProps) => {
                   <SidebarMenuItem key={item.id}>
                     <SidebarMenuButton
                       render={<Link to={item.url} />}
-                      isActive={pathname === item.url}
+                      isActive={pathname === item.url || (item.url === '/instrutor/cursos' && pathname.startsWith(`${item.url}/`))}
                       tooltip={item.nome}
                       className="h-10 gap-3 px-3 text-body-md text-chart-3 [&_svg]:size-5 hover:[&_svg]:text-highlight data-active:[&_svg]:text-highlight group-data-[collapsible=icon]:p-1.5!"
                     >

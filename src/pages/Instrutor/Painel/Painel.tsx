@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { BookOpen, CircleCheck, Eye, Plus } from 'lucide-react'
 import { CoursePublicationNotice } from '@/components/CoursePublicationNotice/CoursePublicationNotice'
@@ -16,7 +15,6 @@ const cursos: readonly InstructorCourse[] = [
 
 export function Painel() {
   const navigate = useNavigate()
-  const [message, setMessage] = useState('')
   const estatisticas = [
     { title: 'Meus cursos', value: cursos.length, icon: BookOpen },
     { title: 'Publicados', value: cursos.filter((curso) => curso.status === 'PUBLISHED').length, icon: CircleCheck },
@@ -33,15 +31,13 @@ export function Painel() {
           <Button
             type="button"
             className="min-w-0 px-3 text-label-sm sm:px-5 sm:text-label-md"
-            onClick={() => setMessage('A criação de cursos estará disponível em breve.')}
+            onClick={() => navigate('/instrutor/cursos/novo')}
           >
             <Plus aria-hidden="true" />
             Novo curso
           </Button>
         }
       />
-
-      <p role="status" className="text-body-sm text-muted-foreground empty:hidden">{message}</p>
 
       <section aria-label="Resumo dos cursos" className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {estatisticas.map((estatistica) => (
