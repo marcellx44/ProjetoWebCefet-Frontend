@@ -66,11 +66,11 @@ export const AppSidebar = ({ perfil = "aluno" }: AppSidebarProps) => {
       <SidebarFooter className="flex-row items-center gap-2.5 border-t border-primary px-2 py-3">
         <Avatar size="lg" className="rounded-lg after:hidden group-data-[collapsible=icon]:size-8!">
           <AvatarFallback className="rounded-lg bg-chart-3 text-label-md text-accent-foreground group-data-[collapsible=icon]:text-label-sm">
-            MK
+            AS
           </AvatarFallback>
         </Avatar>
         <div className="flex min-w-0 flex-1 flex-col group-data-[collapsible=icon]:hidden">
-          <span className="truncate text-label-md text-sidebar-foreground">Mock Aluno</span>
+          <span className="truncate text-label-md text-sidebar-foreground">Ana Souza</span>
           <span className="truncate text-body-sm text-chart-3">{nomeDoPerfil[perfil]}</span>
         </div>
         <button

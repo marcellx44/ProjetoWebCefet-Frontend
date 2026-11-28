@@ -36,7 +36,7 @@ export const menuAluno = [
                 id: 3,
                 nome: "Meus cursos",
                 icone: BookOpen,
-                url: "/meus-cursos",
+                url: "/aluno/matriculas",
             },
             {
                 id: 4,
