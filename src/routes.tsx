@@ -1,5 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router'
-import App from './App.tsx'
+import { Landing } from './pages/Landing/Landing.tsx'
 import { NotFound } from './pages/NotFound/NotFound.tsx'
 import { AppLayout } from './layouts/AppLayout.tsx'
 import { Perfis } from './pages/Admin/Perfis/Perfis.tsx'
@@ -28,14 +28,14 @@ export const router = createBrowserRouter([
         handle: { layout: 'auth' }
       },
       {
-        path: '/',
-        element: <App />
-      },
-      {
         path: '/admin/perfis',
         element: <Perfis />
       },
     ],
+  },
+  {
+    path: '/',
+    element: <Landing />
   },
   {
     path: '*',
