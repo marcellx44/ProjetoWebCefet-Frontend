@@ -42,7 +42,7 @@ export const menuAluno = [
                 id: 4,
                 nome: "Avaliações",
                 icone: ClipboardCheck,
-                url: "/avaliacoes",
+                url: "/aluno/avaliacoes",
             },
             {
                 id: 5,
