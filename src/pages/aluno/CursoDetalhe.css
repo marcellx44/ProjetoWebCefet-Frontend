@@ -2,44 +2,6 @@
   min-height: 100vh;
 }
 
-.detalhe-curso__topbar {
-  display: flex;
-  min-height: 46px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 7px 22px;
-  border-bottom: 1px solid #dce3ec;
-  background: #fff;
-  color: #64748b;
-  font-family: 'JetBrains Mono Variable', monospace;
-  font-size: 10px;
-}
-
-.detalhe-curso__perfil {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #0f1b2a;
-  font-family: 'Geist Variable', sans-serif;
-  font-size: 11px;
-}
-
-.detalhe-curso__avatar {
-  border-radius: 5px;
-  background: #99cfff;
-  color: #0d2a42;
-}
-
-.detalhe-curso__perfil strong,
-.detalhe-curso__perfil span {
-  display: block;
-}
-
-.detalhe-curso__perfil span {
-  margin-top: 2px;
-  color: #64748b;
-}
-
 .detalhe-curso__conteudo {
   padding: 20px 22px 30px;
 }

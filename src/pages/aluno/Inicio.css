@@ -1,44 +1,3 @@
-.inicio-topbar {
-  display: flex;
-  min-height: 50px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 24px;
-  border-bottom: 1px solid #dce3ec;
-  background: #fff;
-}
-
-.inicio-topbar__caminho {
-  color: #64748b;
-  font-family: 'JetBrains Mono Variable', monospace;
-  font-size: 11px;
-}
-
-.inicio-topbar__perfil {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #0f1b2a;
-  font-size: 12px;
-}
-
-.inicio-topbar__avatar {
-  border-radius: 5px;
-  background: #99cfff;
-  color: #0d2a42;
-}
-
-.inicio-topbar__perfil strong,
-.inicio-topbar__perfil span {
-  display: block;
-}
-
-.inicio-topbar__perfil span {
-  margin-top: 2px;
-  color: #64748b;
-  font-size: 11px;
-}
-
 .inicio-conteudo {
   padding: 28px 24px;
 }
@@ -236,10 +195,6 @@
 @media (max-width: 520px) {
   .inicio-conteudo {
     padding: 20px 14px;
-  }
-
-  .inicio-topbar {
-    padding-inline: 14px;
   }
 
   .curso-card {

@@ -2,44 +2,6 @@
   min-height: 100vh;
 }
 
-.matriculas-topbar {
-  display: flex;
-  min-height: 48px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 7px 22px;
-  border-bottom: 1px solid #dce3ec;
-  background: #fff;
-  color: #64748b;
-  font-family: 'JetBrains Mono Variable', monospace;
-  font-size: 10px;
-}
-
-.matriculas-perfil {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #0f1b2a;
-  font-family: 'Geist Variable', sans-serif;
-  font-size: 11px;
-}
-
-.matriculas-perfil__avatar {
-  border-radius: 5px;
-  background: #99cfff;
-  color: #0d2a42;
-}
-
-.matriculas-perfil strong,
-.matriculas-perfil span {
-  display: block;
-}
-
-.matriculas-perfil span {
-  margin-top: 2px;
-  color: #64748b;
-}
-
 .matriculas-conteudo {
   padding: 20px 22px 28px;
 }
@@ -256,11 +218,6 @@
 @media (max-width: 560px) {
   .matriculas-conteudo {
     padding: 20px 16px 28px;
-  }
-
-  .matriculas-topbar {
-    padding-right: 16px;
-    padding-left: 16px;
   }
 
   .matriculas-grade {

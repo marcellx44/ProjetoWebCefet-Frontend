@@ -2,44 +2,6 @@
   min-height: 100vh;
 }
 
-.aula-topbar {
-  display: flex;
-  min-height: 46px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 7px 22px;
-  border-bottom: 1px solid #dce3ec;
-  background: #fff;
-  color: #64748b;
-  font-family: 'JetBrains Mono Variable', monospace;
-  font-size: 10px;
-}
-
-.aula-perfil {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #0f1b2a;
-  font-family: 'Geist Variable', sans-serif;
-  font-size: 11px;
-}
-
-.aula-perfil__avatar {
-  border-radius: 5px;
-  background: #99cfff;
-  color: #0d2a42;
-}
-
-.aula-perfil strong,
-.aula-perfil span {
-  display: block;
-}
-
-.aula-perfil span {
-  margin-top: 2px;
-  color: #64748b;
-}
-
 .aula-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 240px;
@@ -526,11 +488,6 @@
 }
 
 @media (max-width: 420px) {
-  .aula-topbar {
-    padding-right: 14px;
-    padding-left: 14px;
-  }
-
   .aula-breadcrumb {
     gap: 5px;
     font-size: 8px;

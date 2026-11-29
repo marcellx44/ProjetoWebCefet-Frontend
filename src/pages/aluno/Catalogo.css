@@ -2,44 +2,6 @@
   min-height: 100vh;
 }
 
-.catalogo-topbar {
-  display: flex;
-  min-height: 48px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 7px 22px;
-  border-bottom: 1px solid #dce3ec;
-  background: #fff;
-  color: #64748b;
-  font-family: 'JetBrains Mono Variable', monospace;
-  font-size: 10px;
-}
-
-.catalogo-perfil {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #0f1b2a;
-  font-family: 'Geist Variable', sans-serif;
-  font-size: 11px;
-}
-
-.catalogo-perfil__avatar {
-  border-radius: 5px;
-  background: #99cfff;
-  color: #0d2a42;
-}
-
-.catalogo-perfil strong,
-.catalogo-perfil span {
-  display: block;
-}
-
-.catalogo-perfil span {
-  margin-top: 2px;
-  color: #64748b;
-}
-
 .catalogo-conteudo {
   padding: 20px 22px 28px;
 }
@@ -304,10 +266,6 @@
 @media (max-width: 680px) {
   .catalogo-conteudo {
     padding: 18px 14px 24px;
-  }
-
-  .catalogo-topbar {
-    padding-inline: 14px;
   }
 
   .catalogo-filtros {
