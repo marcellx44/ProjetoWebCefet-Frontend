@@ -5,6 +5,7 @@ import { AppLayout } from './layouts/AppLayout.tsx'
 import { Perfis } from './pages/Admin/Perfis/Perfis.tsx'
 import { Login } from './pages/Login/Login.tsx'
 import { Register } from './pages/Register/Register.tsx'
+import { ForgotPassword } from './pages/ForgotPassword/ForgotPassword.tsx'
 
 export const router = createBrowserRouter([
   {
@@ -18,6 +19,11 @@ export const router = createBrowserRouter([
       {
         path: '/register',
         element: <Register />,
+        handle: { layout: 'auth' }
+      },
+      {
+        path: '/forgot-password',
+        element: <ForgotPassword />,
         handle: { layout: 'auth' }
       },
       {
