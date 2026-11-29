@@ -29,6 +29,8 @@ export interface LessonFormValues {
 interface LessonFormProps {
   modules: readonly LessonFormModule[]
   defaultValues?: Partial<LessonFormValues>
+  selectedModuleId?: LessonFormModule['id'] | null
+  onModuleChange?: (moduleId: LessonFormModule['id'] | null) => void
   onSubmit: (values: LessonFormValues) => void | Promise<void>
   onCancel: () => void
 }
@@ -37,9 +39,10 @@ type FieldErrors = Partial<Record<keyof LessonFormValues, string>>
 
 const lessonTypes: readonly CourseLessonType[] = ['VIDEO', 'ARTICLE', 'QUIZ']
 
-export function LessonForm({ modules, defaultValues, onSubmit, onCancel }: LessonFormProps) {
+export function LessonForm({ modules, defaultValues, selectedModuleId, onModuleChange, onSubmit, onCancel }: LessonFormProps) {
   const id = useId()
-  const [moduleId, setModuleId] = useState<LessonFormModule['id'] | null>(defaultValues?.moduleId ?? null)
+  const [internalModuleId, setInternalModuleId] = useState<LessonFormModule['id'] | null>(defaultValues?.moduleId ?? null)
+  const moduleId = selectedModuleId === undefined ? internalModuleId : selectedModuleId
   const [lessonType, setLessonType] = useState<CourseLessonType>(defaultValues?.type ?? 'VIDEO')
   const [title, setTitle] = useState(defaultValues?.title ?? '')
   const [content, setContent] = useState(defaultValues?.content ?? '')
@@ -48,6 +51,7 @@ export function LessonForm({ modules, defaultValues, onSubmit, onCancel }: Lesso
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitFailed, setSubmitFailed] = useState(false)
   const moduleOptions = [...modules].sort((first, second) => first.order - second.order)
+  const moduleError = modules.some((module) => module.id === moduleId) ? undefined : fieldErrors.moduleId
 
   function clearFieldError(field: keyof LessonFormValues) {
     setFieldErrors((current) => ({ ...current, [field]: undefined }))
@@ -111,7 +115,8 @@ export function LessonForm({ modules, defaultValues, onSubmit, onCancel }: Lesso
                     label: `${String(module.order).padStart(2, '0')} · ${module.title}`,
                   }))}
                   onValueChange={(value) => {
-                    setModuleId(value)
+                    setInternalModuleId(value)
+                    onModuleChange?.(value)
                     clearFieldError('moduleId')
                   }}
                   required
@@ -119,10 +124,10 @@ export function LessonForm({ modules, defaultValues, onSubmit, onCancel }: Lesso
                 >
                   <SelectTrigger
                     id={`${id}-moduleId`}
-                    aria-invalid={Boolean(fieldErrors.moduleId)}
+                    aria-invalid={Boolean(moduleError)}
                     aria-describedby={[
                       modules.length === 0 ? `${id}-module-hint` : '',
-                      fieldErrors.moduleId ? `${id}-module-error` : '',
+                      moduleError ? `${id}-module-error` : '',
                     ].filter(Boolean).join(' ') || undefined}
                   >
                     <SelectValue placeholder="Selecione um módulo" />
@@ -138,8 +143,8 @@ export function LessonForm({ modules, defaultValues, onSubmit, onCancel }: Lesso
                 {modules.length === 0 && (
                   <p id={`${id}-module-hint`} className="text-body-sm text-muted-foreground">Crie um módulo para adicionar a aula.</p>
                 )}
-                {fieldErrors.moduleId && (
-                  <p id={`${id}-module-error`} className="text-body-sm text-destructive-text">{fieldErrors.moduleId}</p>
+                {moduleError && (
+                  <p id={`${id}-module-error`} className="text-body-sm text-destructive-text">{moduleError}</p>
                 )}
               </div>
 
