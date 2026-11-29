@@ -104,7 +104,10 @@ function Matriculas() {
                         >
                           <span style={{ width: `${progresso}%` }} />
                         </div>
-                        <Link className="matricula-card__continuar" to={`/aluno/cursos/${curso.id}`}>
+                        <Link
+                          className="matricula-card__continuar"
+                          to={`/aluno/cursos/${curso.id}/aulas/${curso.id === 1 ? 4 : 1}`}
+                        >
                           Continuar
                         </Link>
                       </div>
