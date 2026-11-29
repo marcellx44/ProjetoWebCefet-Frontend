@@ -9,45 +9,45 @@ import {
 } from "@/components/ui/table"
 import { cn } from "@/lib/utils"
 
-export interface DataTableColumn<T> {
+export interface ColunaDataTable<T> {
     id: string
-    header: string
-    render: (item: T) => ReactNode
-    headerClassName?: string
-    cellClassName?: string
+    cabecalho: string
+    renderizar: (item: T) => ReactNode
+    classeCabecalho?: string
+    classeCelula?: string
 }
 
 interface DataTableProps<T> {
-    columns: readonly DataTableColumn<T>[]
-    data: readonly T[]
-    getRowKey: (item: T) => string | number
-    title?: string
+    colunas: readonly ColunaDataTable<T>[]
+    dados: readonly T[]
+    obterChave: (item: T) => string | number
+    titulo?: string
     endpoint?: string
-    emptyMessage?: string
+    mensagemVazia?: string
     className?: string
 }
 
 export const DataTable = <T,>({
-    columns,
-    data,
-    getRowKey,
-    title,
+    colunas,
+    dados,
+    obterChave,
+    titulo,
     endpoint,
-    emptyMessage = "Nenhum registro encontrado.",
+    mensagemVazia = "Nenhum registro encontrado.",
     className,
 }: DataTableProps<T>) => {
-    const titleId = useId()
+    const tituloId = useId()
 
     return (
         <section
-            aria-labelledby={title ? titleId : undefined}
+            aria-labelledby={titulo ? tituloId : undefined}
             className={cn("min-w-0 space-y-3", className)}
         >
-            {(title || endpoint) && (
+            {(titulo || endpoint) && (
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    {title && (
-                        <h2 id={titleId} className="text-h4 text-foreground">
-                            {title}
+                    {titulo && (
+                        <h2 id={tituloId} className="text-h4 text-foreground">
+                            {titulo}
                         </h2>
                     )}
                     {endpoint && (
@@ -58,32 +58,32 @@ export const DataTable = <T,>({
                 </div>
             )}
 
-            <Table aria-labelledby={title ? titleId : undefined}>
+            <Table aria-labelledby={titulo ? tituloId : undefined}>
                 <TableHeader>
                     <TableRow>
-                        {columns.map((column) => (
-                            <TableHead key={column.id} className={column.headerClassName}>
-                                {column.header}
+                        {colunas.map((coluna) => (
+                            <TableHead key={coluna.id} className={coluna.classeCabecalho}>
+                                {coluna.cabecalho}
                             </TableHead>
                         ))}
                     </TableRow>
                 </TableHeader>
 
                 <TableBody>
-                    {data.length === 0 ? (
+                    {dados.length === 0 ? (
                         <TableRow>
-                            <TableCell colSpan={Math.max(columns.length, 1)}>
+                            <TableCell colSpan={Math.max(colunas.length, 1)}>
                                 <p className="py-6 text-center text-body-md text-muted-foreground">
-                                    {emptyMessage}
+                                    {mensagemVazia}
                                 </p>
                             </TableCell>
                         </TableRow>
                     ) : (
-                        data.map((item) => (
-                            <TableRow key={getRowKey(item)}>
-                                {columns.map((column) => (
-                                    <TableCell key={column.id} className={column.cellClassName}>
-                                        {column.render(item)}
+                        dados.map((item) => (
+                            <TableRow key={obterChave(item)}>
+                                {colunas.map((coluna) => (
+                                    <TableCell key={coluna.id} className={coluna.classeCelula}>
+                                        {coluna.renderizar(item)}
                                     </TableCell>
                                 ))}
                             </TableRow>
