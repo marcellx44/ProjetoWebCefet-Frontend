@@ -1,19 +1,26 @@
-import { FileText, Video } from 'lucide-react'
+import { ClipboardList, FileText, Video, type LucideIcon } from 'lucide-react'
+
+export type CourseLessonType = 'VIDEO' | 'ARTICLE' | 'QUIZ'
 
 export interface CourseLesson {
   id: number | string
   title: string
   order: number
-  type: 'VIDEO' | 'ARTICLE'
+  type: CourseLessonType
 }
 
 interface CourseLessonItemProps {
   lesson: CourseLesson
 }
 
+const lessonTypes: Record<CourseLessonType, { icon: LucideIcon; label: string }> = {
+  VIDEO: { icon: Video, label: 'Vídeo' },
+  ARTICLE: { icon: FileText, label: 'Artigo' },
+  QUIZ: { icon: ClipboardList, label: 'Quiz' },
+}
+
 export function CourseLessonItem({ lesson }: CourseLessonItemProps) {
-  const Icon = lesson.type === 'VIDEO' ? Video : FileText
-  const typeLabel = lesson.type === 'VIDEO' ? 'Vídeo' : 'Artigo'
+  const { icon: Icon, label: typeLabel } = lessonTypes[lesson.type]
 
   return (
     <li value={lesson.order} className="flex items-start gap-3 px-4 py-3">
