@@ -7,6 +7,7 @@ import { Login } from './pages/Login/Login.tsx'
 import { MeusCursos } from './pages/Instrutor/MeusCursos/MeusCursos.tsx'
 import { Painel } from './pages/Instrutor/Painel/Painel.tsx'
 import { CriarCurso } from './pages/Instrutor/CriarCurso/CriarCurso.tsx'
+import { EditarCurso } from './pages/Instrutor/EditarCurso/EditarCurso.tsx'
 
 export const router = createBrowserRouter([
   {
@@ -20,6 +21,7 @@ export const router = createBrowserRouter([
           { path: 'painel', element: <Painel /> },
           { path: 'cursos', element: <MeusCursos /> },
           { path: 'cursos/novo', element: <CriarCurso /> },
+          { path: 'cursos/:id/editar', element: <EditarCurso /> },
         ],
       },
       {
