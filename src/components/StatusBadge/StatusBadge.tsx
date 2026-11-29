@@ -2,33 +2,33 @@ import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import type { ProfileRole, ProfileStatus } from "@/types/profile"
 
-export type StatusBadgeValue = ProfileStatus | ProfileRole
+export type ValorStatusBadge = ProfileStatus | ProfileRole
 
 interface StatusBadgeProps {
-    status: StatusBadgeValue
+    status: ValorStatusBadge
     className?: string
 }
 
-interface StatusBadgeStyle {
-    variant: "default" | "secondary" | "destructive" | "outline" | "success"
-    dotClassName?: string
+interface EstiloStatusBadge {
+    variante: "default" | "secondary" | "destructive" | "outline" | "success"
+    classePonto?: string
 }
 
-const statusStyles: Record<StatusBadgeValue, StatusBadgeStyle> = {
-    ACTIVE: { variant: "success", dotClassName: "bg-current" },
-    INACTIVE: { variant: "destructive", dotClassName: "bg-current" },
-    ADMIN: { variant: "default", dotClassName: "bg-highlight" },
-    INSTRUCTOR: { variant: "secondary" },
-    STUDENT: { variant: "outline" },
+const estilosPorStatus: Record<ValorStatusBadge, EstiloStatusBadge> = {
+    ACTIVE: { variante: "success", classePonto: "bg-current" },
+    INACTIVE: { variante: "destructive", classePonto: "bg-current" },
+    ADMIN: { variante: "default", classePonto: "bg-highlight" },
+    INSTRUCTOR: { variante: "secondary" },
+    STUDENT: { variante: "outline" },
 }
 
 export const StatusBadge = ({ status, className }: StatusBadgeProps) => {
-    const { variant, dotClassName } = statusStyles[status]
+    const { variante, classePonto } = estilosPorStatus[status]
 
     return (
-        <Badge variant={variant} className={cn(className)}>
-            {dotClassName && (
-                <span aria-hidden="true" className={cn("size-1.5 rounded-full", dotClassName)} />
+        <Badge variant={variante} className={cn(className)}>
+            {classePonto && (
+                <span aria-hidden="true" className={cn("size-1.5 rounded-full", classePonto)} />
             )}
             {status}
         </Badge>
