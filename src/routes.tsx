@@ -8,6 +8,8 @@ import { MeusCursos } from './pages/Instrutor/MeusCursos/MeusCursos.tsx'
 import { Painel } from './pages/Instrutor/Painel/Painel.tsx'
 import { CriarCurso } from './pages/Instrutor/CriarCurso/CriarCurso.tsx'
 import { EditarCurso } from './pages/Instrutor/EditarCurso/EditarCurso.tsx'
+import { NovaAula } from './pages/Instrutor/NovaAula/NovaAula.tsx'
+import { InstructorCourseProvider, InstructorCoursesProvider } from './components/InstructorCourseProvider/InstructorCourseProvider.tsx'
 
 export const router = createBrowserRouter([
   {
@@ -15,13 +17,21 @@ export const router = createBrowserRouter([
     children: [
       {
         path: '/instrutor',
+        element: <InstructorCoursesProvider />,
         handle: { perfil: 'instrutor', nome: 'Rafael Lima' },
         children: [
           { index: true, element: <Navigate to="painel" replace /> },
           { path: 'painel', element: <Painel /> },
           { path: 'cursos', element: <MeusCursos /> },
           { path: 'cursos/novo', element: <CriarCurso /> },
-          { path: 'cursos/:id/editar', element: <EditarCurso /> },
+          {
+            path: 'cursos/:id',
+            element: <InstructorCourseProvider />,
+            children: [
+              { path: 'editar', element: <EditarCurso /> },
+              { path: 'aulas/nova', element: <NovaAula /> },
+            ],
+          },
         ],
       },
       {

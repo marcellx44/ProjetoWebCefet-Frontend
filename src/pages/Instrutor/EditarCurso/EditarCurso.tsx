@@ -1,9 +1,7 @@
 import { useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useOutletContext } from 'react-router'
 import { Check } from 'lucide-react'
-import type { CourseCardData } from '@/components/CourseCard/CourseCard'
-import type { CourseLevel } from '@/components/CourseForm/CourseForm'
-import type { CourseModule } from '@/components/CourseModuleCard/CourseModuleCard'
+import type { InstructorCourseContext } from '@/components/InstructorCourseProvider/InstructorCourseProvider'
 import { CourseModules } from '@/components/CourseModules/CourseModules'
 import { CoursePublicationPanel } from '@/components/CoursePublicationPanel/CoursePublicationPanel'
 import { PageHeader } from '@/components/PageHeader/PageHeader'
@@ -19,96 +17,10 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
-interface EditorCourse extends CourseCardData {
-  level: CourseLevel
-  isCategoryActive: boolean
-  isInstructorActive: boolean
-  modules: readonly CourseModule[]
-}
-
-// Dados de exemplo até a integração com os serviços de cursos, módulos e aulas.
-const courses: readonly EditorCourse[] = [
-  {
-    id: 1,
-    title: 'NestJS do Zero',
-    category: 'Backend',
-    description: 'APIs REST com NestJS, Knex e PostgreSQL.',
-    level: 'INTERMEDIATE',
-    status: 'PUBLISHED',
-    isCategoryActive: true,
-    isInstructorActive: true,
-    modules: [
-      {
-        id: 1,
-        title: 'Introdução ao NestJS',
-        order: 1,
-        status: 'ACTIVE',
-        lessons: [
-          { id: 1, title: 'O que é o NestJS', order: 1, type: 'VIDEO' },
-          { id: 2, title: 'Módulos e providers', order: 2, type: 'ARTICLE' },
-        ],
-      },
-      {
-        id: 2,
-        title: 'Banco de dados com Knex',
-        order: 2,
-        status: 'ACTIVE',
-        lessons: [
-          { id: 3, title: 'Migrations e seeds', order: 3, type: 'VIDEO' },
-          { id: 4, title: 'Query builder', order: 4, type: 'VIDEO' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 2,
-    title: 'Docker para Devs',
-    category: 'DevOps',
-    description: 'Containers, imagens e docker compose.',
-    level: 'BEGINNER',
-    status: 'PUBLISHED',
-    isCategoryActive: true,
-    isInstructorActive: true,
-    modules: [
-      {
-        id: 3,
-        title: 'Introdução ao Docker',
-        order: 1,
-        status: 'ACTIVE',
-        lessons: [
-          { id: 5, title: 'Containers e imagens', order: 1, type: 'VIDEO' },
-        ],
-      },
-    ],
-  },
-  {
-    id: 3,
-    title: 'Microsserviços com Nest',
-    category: 'Backend',
-    description: 'Comunicação entre serviços com NestJS.',
-    level: 'ADVANCED',
-    status: 'DRAFT',
-    isCategoryActive: true,
-    isInstructorActive: true,
-    modules: [],
-  },
-]
-
 export function EditarCurso() {
-  const { id } = useParams<{ id: string }>()
+  const { course } = useOutletContext<InstructorCourseContext>()
   const navigate = useNavigate()
   const [message, setMessage] = useState('')
-  const course = courses.find((item) => String(item.id) === id)
-
-  if (!course) {
-    return (
-      <div className="space-y-4 pb-8">
-        <h1 className="text-h1 text-foreground">Curso não encontrado</h1>
-        <p className="text-body-md text-muted-foreground">Não encontramos um curso com esse identificador.</p>
-        <Button type="button" render={<Link to="/instrutor/cursos" />}>Voltar para Meus cursos</Button>
-      </div>
-    )
-  }
 
   const coursePath = `/instrutor/cursos/${encodeURIComponent(String(course.id))}`
   const statusLabel = course.status === 'PUBLISHED' ? 'publicado' : 'rascunho'
@@ -186,8 +98,8 @@ export function EditarCurso() {
               <CourseModules
                 courseId={course.id}
                 modules={course.modules}
-                onAddModule={() => navigate(`${coursePath}/modulos/novo`)}
-                onAddLesson={(module) => navigate(`${coursePath}/modulos/${encodeURIComponent(String(module.id))}/aulas/nova`)}
+                onAddModule={() => navigate(`${coursePath}/aulas/nova#novo-modulo`)}
+                onAddLesson={(module) => navigate(`${coursePath}/aulas/nova?moduleId=${encodeURIComponent(String(module.id))}`)}
               />
             </TabsContent>
 
