@@ -1,8 +1,8 @@
-import type { PaginationMeta, ProfileRole } from "@/types/profile"
+import type { PaginationMeta, ProfileRole } from './profile'
 
-export type UserStatus = "ACTIVE" | "INACTIVE"
+export type UserStatus = 'ACTIVE' | 'INACTIVE'
 
-export interface UserProfileSummary {
+export interface UserProfile {
     id: number
     name: string
     role: ProfileRole
@@ -13,7 +13,7 @@ export interface User {
     name: string
     email: string
     status: UserStatus
-    profile: UserProfileSummary
+    profile: UserProfile
     createdAt: string
     updatedAt: string
 }
