@@ -12,9 +12,10 @@ import {
 } from "@/components/ui/sidebar"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { LogOut } from "lucide-react"
+import { NavLink, useLocation } from "react-router"
+import { obterUsuarioAtual } from "@/data/usuarioAtual"
 import logo from '@/assets/Logo.png'
-import { menuPorPerfil, nomeDoPerfil, type Perfil } from "./sidebarItems"
-import { Link, useLocation } from "react-router"
+import { menuPorPerfil, type Perfil } from "./sidebarItems"
 
 type AppSidebarProps = {
   perfil?: Perfil
@@ -29,8 +30,7 @@ function obterIniciais(nome: string) {
 export const AppSidebar = ({ perfil = "admin", nome }: AppSidebarProps) => {
   const grupos = menuPorPerfil[perfil]
   const { pathname } = useLocation()
-  const nomeUsuario = nome ?? 'Mock Aluno'
-  const iniciais = obterIniciais(nomeUsuario)
+  const usuario = obterUsuarioAtual()
 
   return (
     <Sidebar collapsible="icon" className="px-4 py-6 bg-sidebar group-data-[collapsible=icon]:px-2">
@@ -52,8 +52,10 @@ export const AppSidebar = ({ perfil = "admin", nome }: AppSidebarProps) => {
                 {grupo.itens.map((item) => (
                   <SidebarMenuItem key={item.id}>
                     <SidebarMenuButton
-                      render={<Link to={item.url} />}
-                      isActive={pathname === item.url || (item.url === '/instrutor/cursos' && pathname.startsWith(`${item.url}/`))}
+                      render={<NavLink to={item.url} />}
+                      isActive={pathname === item.url || (
+                        item.url === '/aluno/matriculas' && pathname.startsWith('/aluno/cursos/')
+                      )}
                       tooltip={item.nome}
                       className="h-10 gap-3 px-3 text-body-md text-chart-3 [&_svg]:size-5 hover:[&_svg]:text-highlight data-active:[&_svg]:text-highlight group-data-[collapsible=icon]:p-1.5!"
                     >
@@ -71,12 +73,12 @@ export const AppSidebar = ({ perfil = "admin", nome }: AppSidebarProps) => {
       <SidebarFooter className="flex-row items-center gap-2.5 border-t border-primary px-2 py-3">
         <Avatar size="lg" className="rounded-lg after:hidden group-data-[collapsible=icon]:size-8!">
           <AvatarFallback className="rounded-lg bg-chart-3 text-label-md text-accent-foreground group-data-[collapsible=icon]:text-label-sm">
-            {iniciais}
+            {usuario.iniciais}
           </AvatarFallback>
         </Avatar>
         <div className="flex min-w-0 flex-1 flex-col group-data-[collapsible=icon]:hidden">
-          <span className="truncate text-label-md text-sidebar-foreground">{nomeUsuario}</span>
-          <span className="truncate text-body-sm text-chart-3">{nomeDoPerfil[perfil]}</span>
+          <span className="truncate text-label-md text-sidebar-foreground">{usuario.nome}</span>
+          <span className="truncate text-body-sm text-chart-3">{usuario.funcao}</span>
         </div>
         <button
           type="button"
