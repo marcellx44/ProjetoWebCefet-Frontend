@@ -1,7 +1,3 @@
-.aula-pagina {
-  min-height: 100vh;
-}
-
 .aula-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 240px;
