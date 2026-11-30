@@ -1,4 +1,28 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
+
+import App from './App.tsx'
+
+import { Landing } from './pages/Landing/Landing.tsx'
+import { NotFound } from './pages/NotFound/NotFound.tsx'
+import { AppLayout } from './layouts/AppLayout.tsx'
+
+import { Perfis } from './pages/Admin/Perfis/Perfis.tsx'
+import { Painel as AdminPainel } from './pages/Admin/Painel/Painel.tsx'
+import { Usuarios } from './pages/Admin/Usuarios/Usuarios.tsx'
+
+import { Login } from './pages/Login/Login.tsx'
+
+import { MeusCursos } from './pages/Instrutor/MeusCursos/MeusCursos.tsx'
+import { Painel } from './pages/Instrutor/Painel/Painel.tsx'
+import { CriarCurso } from './pages/Instrutor/CriarCurso/CriarCurso.tsx'
+import { EditarCurso } from './pages/Instrutor/EditarCurso/EditarCurso.tsx'
+import { NovaAula } from './pages/Instrutor/NovaAula/NovaAula.tsx'
+
+import {
+  InstructorCourseProvider,
+  InstructorCoursesProvider,
+} from './components/InstructorCourseProvider/InstructorCourseProvider.tsx'
+
 import Inicio from './pages/aluno/Inicio.tsx'
 import Catalogo from './pages/aluno/Catalogo.tsx'
 import CursoDetalhe from './pages/aluno/CursoDetalhe.tsx'
@@ -6,41 +30,83 @@ import Matriculas from './pages/aluno/Matriculas.tsx'
 import Aula from './pages/aluno/Aula.tsx'
 import Avaliacoes from './pages/aluno/Avaliacoes.tsx'
 import AvaliacaoDetalhe from './pages/aluno/AvaliacaoDetalhe.tsx'
-import App from './App.tsx'
 
 export const router = createBrowserRouter([
   {
-    path: '/aluno/inicio',
-    element: <Inicio />,
-  },
-
-  {
-    path: '/aluno/catalogo',
-    element: <Catalogo />,
-  },
-  {
-    path: '/aluno/matriculas',
-    element: <Matriculas />,
-  },
-  {
-    path: '/aluno/avaliacoes',
-    element: <Avaliacoes />,
-  },
-  {
-    path: '/aluno/avaliacoes/:id',
-    element: <AvaliacaoDetalhe />,
-  },
-  {
-    path: '/aluno/cursos/:id/aulas/:aulaId',
-    element: <Aula />,
-  },
-  {
-    path: '/aluno/cursos/:id',
-    element: <CursoDetalhe />,
+    element: <AppLayout />,
+    children: [
+      {
+        path: '/instrutor',
+        element: <InstructorCoursesProvider />,
+        handle: { perfil: 'instrutor', nome: 'Rafael Lima' },
+        children: [
+          { index: true, element: <Navigate to="painel" replace /> },
+          { path: 'painel', element: <Painel /> },
+          { path: 'cursos', element: <MeusCursos /> },
+          { path: 'cursos/novo', element: <CriarCurso /> },
+          {
+            path: 'cursos/:id',
+            element: <InstructorCourseProvider />,
+            children: [
+              { path: 'editar', element: <EditarCurso /> },
+              { path: 'aulas/nova', element: <NovaAula /> },
+            ],
+          },
+        ],
+      },
+      {
+        path: '/aluno/inicio',
+        element: <Inicio />,
+      },
+      {
+        path: '/aluno/catalogo',
+        element: <Catalogo />,
+      },
+      {
+        path: '/aluno/matriculas',
+        element: <Matriculas />,
+      },
+      {
+        path: '/aluno/avaliacoes',
+        element: <Avaliacoes />,
+      },
+      {
+        path: '/aluno/avaliacoes/:id',
+        element: <AvaliacaoDetalhe />,
+      },
+      {
+        path: '/aluno/cursos/:id/aulas/:aulaId',
+        element: <Aula />,
+      },
+      {
+        path: '/aluno/cursos/:id',
+        element: <CursoDetalhe />,
+      },
+      {
+        path: '/login',
+        element: <Login />,
+        handle: { layout: 'auth' },
+      },
+      {
+        path: '/admin',
+        element: <AdminPainel />,
+      },
+      {
+        path: '/admin/perfis',
+        element: <Perfis />,
+      },
+      {
+        path: '/admin/usuarios',
+        element: <Usuarios />,
+      },
+    ],
   },
   {
     path: '/',
-    element: <App />,
+    element: <Landing />,
   },
-
+  {
+    path: '*',
+    element: <NotFound />,
+  },
 ])

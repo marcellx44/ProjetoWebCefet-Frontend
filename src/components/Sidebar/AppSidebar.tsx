@@ -19,9 +19,15 @@ import { menuPorPerfil, type Perfil } from "./sidebarItems"
 
 type AppSidebarProps = {
   perfil?: Perfil
+  nome?: string
 }
 
-export const AppSidebar = ({ perfil = "aluno" }: AppSidebarProps) => {
+function obterIniciais(nome: string) {
+  const partes = nome.trim().split(/\s+/)
+  return `${partes[0]?.[0] ?? ''}${partes.length > 1 ? partes.at(-1)?.[0] ?? '' : ''}`.toUpperCase()
+}
+
+export const AppSidebar = ({ perfil = "admin", nome }: AppSidebarProps) => {
   const grupos = menuPorPerfil[perfil]
   const { pathname } = useLocation()
   const usuario = obterUsuarioAtual()
@@ -29,7 +35,6 @@ export const AppSidebar = ({ perfil = "aluno" }: AppSidebarProps) => {
   return (
     <Sidebar collapsible="icon" className="px-4 py-6 bg-sidebar group-data-[collapsible=icon]:px-2">
       <SidebarHeader className="group-data-[collapsible=icon]:items-center">
-        {/* fechada: mostra só o quadradinho ">_" da esquerda da logo */}
         <img
           src={logo}
           alt="CursosCefet"

@@ -8,4 +8,12 @@
   flex: 1;
   min-width: 0;
   background: #f6f8fb;
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-shell .site-footer {
+  margin-top: auto;
 }

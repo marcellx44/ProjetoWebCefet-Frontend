@@ -27,3 +27,15 @@ export const cn = createCn({
     },
   },
 })
+
+export function obterIniciais(nome: string): string {
+  const nomeSplitado = nome.trim().split(/\s+/).filter(Boolean)
+  const qtdPartes = nomeSplitado.length
+  const iniciais = nomeSplitado.map((parte, index) => {
+    if (index === 0 || index === qtdPartes - 1) {
+      return parte[0].toUpperCase()
+    }
+    return ""
+  })
+  return iniciais.join("")
+}
