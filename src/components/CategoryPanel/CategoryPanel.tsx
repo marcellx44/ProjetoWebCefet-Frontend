@@ -6,12 +6,13 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
-import type { Category, UpdateCategoryPayload } from '@/types/category'
+import type { Category, CreateCategoryPayload, UpdateCategoryPayload } from '@/types/category'
 
 interface CategoryPanelProps {
-    category: Category
-    mode?: 'view' | 'edit'
+    category?: Category
+    mode?: 'view' | 'edit' | 'create'
     onSave?: (id: number, payload: UpdateCategoryPayload) => void
+    onCreate?: (payload: CreateCategoryPayload) => void
 }
 
 type Campo = 'name' | 'description'
@@ -19,12 +20,20 @@ type ErrosDosCampos = Partial<Record<Campo, string>>
 
 const estiloDoCampo = 'h-11 rounded-md bg-card px-4 text-body-md md:text-body-md'
 
-export function CategoryPanel({ category, mode = 'view', onSave }: CategoryPanelProps) {
+export function CategoryPanel({
+    category,
+    mode = 'view',
+    onSave,
+    onCreate,
+}: CategoryPanelProps) {
     const id = useId()
+    const emCriacao = mode === 'create'
     const emEdicao = mode === 'edit'
-    const [name, setName] = useState(category.name)
-    const [description, setDescription] = useState(category.description)
-    const [ativa, setAtiva] = useState(category.status === 'ACTIVE')
+    const editavel = emCriacao || emEdicao
+
+    const [name, setName] = useState(category?.name ?? '')
+    const [description, setDescription] = useState(category?.description ?? '')
+    const [ativa, setAtiva] = useState(category ? category.status === 'ACTIVE' : true)
     const [erros, setErros] = useState<ErrosDosCampos>({})
 
     const statusAtual = ativa ? 'ACTIVE' : 'INACTIVE'
@@ -40,11 +49,19 @@ export function CategoryPanel({ category, mode = 'view', onSave }: CategoryPanel
         const descricaoLimpa = description.trim()
         const novosErros: ErrosDosCampos = {}
 
-        if (!nomeLimpo) novosErros.name = 'O nome não pode ser vazio.'
-        else if (nomeLimpo.length > 150) novosErros.name = 'Use no máximo 150 caracteres.'
+        if (!nomeLimpo) {
+            novosErros.name = emCriacao ? 'O nome é obrigatório.' : 'O nome não pode ser vazio.'
+        } else if (nomeLimpo.length > 150) {
+            novosErros.name = 'Use no máximo 150 caracteres.'
+        }
 
-        if (!descricaoLimpa) novosErros.description = 'A descrição não pode ser vazia.'
-        else if (descricaoLimpa.length > 200) novosErros.description = 'Use no máximo 200 caracteres.'
+        if (!descricaoLimpa) {
+            novosErros.description = emCriacao
+                ? 'A descrição é obrigatória.'
+                : 'A descrição não pode ser vazia.'
+        } else if (descricaoLimpa.length > 200) {
+            novosErros.description = 'Use no máximo 200 caracteres.'
+        }
 
         setErros(novosErros)
 
@@ -54,17 +71,39 @@ export function CategoryPanel({ category, mode = 'view', onSave }: CategoryPanel
             return
         }
 
-        onSave?.(category.id, {
-            name: nomeLimpo,
-            description: descricaoLimpa,
-            status: statusAtual,
-        })
+        if (emCriacao) {
+            onCreate?.({
+                name: nomeLimpo,
+                description: descricaoLimpa,
+            })
+            return
+        }
+
+        if (category) {
+            onSave?.(category.id, {
+                name: nomeLimpo,
+                description: descricaoLimpa,
+                status: statusAtual,
+            })
+        }
     }
+
+    const tituloPainel = emCriacao
+        ? '// Nova categoria'
+        : emEdicao
+          ? '// Editar categoria'
+          : '// Visualizar categoria'
+
+    const endpointPainel = emCriacao
+        ? 'POST /categories'
+        : emEdicao
+          ? `PATCH /categories/${category?.id}`
+          : `GET /categories/${category?.id}`
 
     const conteudo = (
         <>
             <p className="font-mono text-mono-label uppercase text-muted-foreground">
-                {emEdicao ? '// Editar categoria' : '// Visualizar categoria'}
+                {tituloPainel}
             </p>
 
             <FormField id={`${id}-name`} label="Nome" error={erros.name}>
@@ -72,11 +111,11 @@ export function CategoryPanel({ category, mode = 'view', onSave }: CategoryPanel
                     <Input
                         {...control}
                         name="name"
-                        readOnly={!emEdicao}
+                        readOnly={!editavel}
                         className={estiloDoCampo}
                         value={name}
                         onChange={
-                            emEdicao
+                            editavel
                                 ? (event) => {
                                       setName(event.target.value)
                                       limparErro('name')
@@ -92,11 +131,11 @@ export function CategoryPanel({ category, mode = 'view', onSave }: CategoryPanel
                     <Textarea
                         {...control}
                         name="description"
-                        readOnly={!emEdicao}
+                        readOnly={!editavel}
                         className="bg-card"
                         value={description}
                         onChange={
-                            emEdicao
+                            editavel
                                 ? (event) => {
                                       setDescription(event.target.value)
                                       limparErro('description')
@@ -107,42 +146,45 @@ export function CategoryPanel({ category, mode = 'view', onSave }: CategoryPanel
                 )}
             </FormField>
 
-            <div className="flex items-center gap-3">
-                <div className="min-w-0 flex-1">
-                    <p id={`${id}-status-label`} className="text-label-md text-foreground">
-                        Ativa
-                    </p>
-                    <p id={`${id}-status-hint`} className="font-mono text-mono-sm text-muted-foreground">
-                        status: {statusAtual}
-                    </p>
+            {!emCriacao && (
+                <div className="flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                        <p id={`${id}-status-label`} className="text-label-md text-foreground">
+                            Ativa
+                        </p>
+                        <p
+                            id={`${id}-status-hint`}
+                            className="font-mono text-mono-sm text-muted-foreground"
+                        >
+                            status: {statusAtual}
+                        </p>
+                    </div>
+                    <Switch
+                        checked={ativa}
+                        disabled={!emEdicao}
+                        aria-labelledby={`${id}-status-label`}
+                        aria-describedby={`${id}-status-hint`}
+                        onCheckedChange={emEdicao ? setAtiva : undefined}
+                    />
                 </div>
-                <Switch
-                    checked={ativa}
-                    disabled={!emEdicao}
-                    aria-labelledby={`${id}-status-label`}
-                    aria-describedby={`${id}-status-hint`}
-                    onCheckedChange={emEdicao ? setAtiva : undefined}
-                />
-            </div>
+            )}
 
-            {emEdicao && (
+            {editavel && (
                 <Button type="submit" className="w-full">
                     <Check aria-hidden="true" className="size-4" />
                     Salvar
                 </Button>
             )}
 
-            <p className="font-mono text-mono-sm text-muted-foreground">
-                {emEdicao ? `PATCH /categories/${category.id}` : `GET /categories/${category.id}`}
-            </p>
+            <p className="font-mono text-mono-sm text-muted-foreground">{endpointPainel}</p>
         </>
     )
 
     return (
         <Card className="gap-5 rounded-xl border border-border p-6 ring-0">
-            {emEdicao ? (
+            {editavel ? (
                 <form
-                    aria-label="Editar categoria"
+                    aria-label={emCriacao ? 'Nova categoria' : 'Editar categoria'}
                     noValidate
                     onSubmit={handleSubmit}
                     className="flex flex-col gap-5"

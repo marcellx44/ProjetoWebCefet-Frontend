@@ -13,7 +13,13 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { categoriasMock } from '@/data/categoriesMock'
-import type { Category, UpdateCategoryPayload } from '@/types/category'
+import type { Category, CreateCategoryPayload, UpdateCategoryPayload } from '@/types/category'
+
+type EstadoPainel = { modo: 'create' } | { modo: 'view' | 'edit'; id: number } | null
+
+function ordenarCategorias(lista: readonly Category[]) {
+    return [...lista].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+}
 
 function criarColunasCategorias(
     onVisualizar: (categoria: Category) => void,
@@ -80,21 +86,45 @@ export const Categorias = () => {
     const { pathname } = useLocation()
     const rota = '// ' + pathname.split('/').filter(Boolean).join(' · ')
     const [categorias, setCategorias] = useState<Category[]>(categoriasMock.data)
-    const [painel, setPainel] = useState<{ id: number; modo: 'view' | 'edit' } | null>(null)
+    const [painel, setPainel] = useState<EstadoPainel>(null)
 
-    const categoriaSelecionada = painel
-        ? categorias.find((item) => item.id === painel.id) ?? null
-        : null
+    const categoriaSelecionada =
+        painel && painel.modo !== 'create'
+            ? categorias.find((item) => item.id === painel.id) ?? null
+            : null
+
+    const painelAberto = painel?.modo === 'create' || categoriaSelecionada !== null
 
     const colunasCategorias = criarColunasCategorias(
         (categoria) => setPainel({ id: categoria.id, modo: 'view' }),
         (categoria) => setPainel({ id: categoria.id, modo: 'edit' }),
     )
 
+    function handleCriarCategoria(dados: CreateCategoryPayload) {
+        setCategorias((atual) => {
+            const proximoId = atual.reduce((maior, item) => Math.max(maior, item.id), 0) + 1
+            const agora = new Date().toISOString()
+
+            return ordenarCategorias([
+                ...atual,
+                {
+                    id: proximoId,
+                    name: dados.name,
+                    description: dados.description,
+                    status: 'ACTIVE',
+                    createdAt: agora,
+                    updatedAt: agora,
+                    deletedAt: null,
+                },
+            ])
+        })
+        setPainel(null)
+    }
+
     function handleSalvarCategoria(id: number, dados: UpdateCategoryPayload) {
         setCategorias((atual) =>
-            atual
-                .map((categoria) =>
+            ordenarCategorias(
+                atual.map((categoria) =>
                     categoria.id === id
                         ? {
                               ...categoria,
@@ -102,8 +132,8 @@ export const Categorias = () => {
                               updatedAt: new Date().toISOString(),
                           }
                         : categoria,
-                )
-                .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
+                ),
+            ),
         )
         setPainel(null)
     }
@@ -115,7 +145,7 @@ export const Categorias = () => {
                 titulo="Categorias"
                 descricao="Categoria inativa impede criar ou publicar cursos nela."
                 acao={
-                    <Button type="button">
+                    <Button type="button" onClick={() => setPainel({ modo: 'create' })}>
                         <Plus className="size-[18px]" />
                         Nova categoria
                     </Button>
@@ -124,7 +154,7 @@ export const Categorias = () => {
 
             <div
                 className={
-                    categoriaSelecionada
+                    painelAberto
                         ? 'grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]'
                         : 'grid grid-cols-1 items-start gap-6'
                 }
@@ -139,7 +169,11 @@ export const Categorias = () => {
                     />
                 </TooltipProvider>
 
-                {categoriaSelecionada && painel && (
+                {painel?.modo === 'create' && (
+                    <CategoryPanel key="create" mode="create" onCreate={handleCriarCategoria} />
+                )}
+
+                {painel && painel.modo !== 'create' && categoriaSelecionada && (
                     <CategoryPanel
                         key={`${categoriaSelecionada.id}-${painel.modo}`}
                         category={categoriaSelecionada}
