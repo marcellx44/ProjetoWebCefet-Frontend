@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { useLocation } from "react-router"
 import { CircleAlert, Plus } from "lucide-react"
+import { NovoUsuarioDialog } from "@/components/NovoUsuarioDialog/NovoUsuarioDialog"
 import { PageHeader } from "@/components/PageHeader/PageHeader"
 import { UserFilters, type UserFilterValues } from "@/components/UserFilters/UserFilters"
 import { UsersTable } from "@/components/UsersTable/UsersTable"
@@ -40,6 +41,8 @@ export const Usuarios = () => {
     const { pathname } = useLocation()
     const rota = '// ' + pathname.split('/').filter(Boolean).join(' · ')
     const [filtros, setFiltros] = useState<UserFilterValues>({ status: 'ACTIVE', profileId: 'all' })
+    const [modalAberto, setModalAberto] = useState(false)
+    const [mensagem, setMensagem] = useState('')
 
     const usuarios = resposta.data.filter((usuario) =>
         (filtros.status === 'all' || usuario.status === filtros.status) &&
@@ -53,12 +56,14 @@ export const Usuarios = () => {
                 titulo="Usuários"
                 descricao="Crie contas, altere perfil e status de acesso."
                 acao={
-                    <Button>
+                    <Button onClick={() => setModalAberto(true)}>
                         <Plus className="size-[18px]" />
                         Novo usuário
                     </Button>
                 }
             />
+
+            <p role="status" className="text-body-sm text-muted-foreground empty:hidden">{mensagem}</p>
 
             <UserFilters profiles={perfis} defaultValues={filtros} onFilter={setFiltros} />
 
@@ -73,6 +78,16 @@ export const Usuarios = () => {
                     PATCH /users/:id · PATCH /users/:id/status · DELETE /users/:id (não é possível excluir ou inativar a si mesmo)
                 </AlertDescription>
             </Alert>
+
+            <NovoUsuarioDialog
+                open={modalAberto}
+                onOpenChange={setModalAberto}
+                perfis={perfis}
+                onSubmit={() => {
+                    setMensagem('O cadastro de usuários ainda não está disponível. Nenhum usuário foi salvo.')
+                    setModalAberto(false)
+                }}
+            />
         </>
     )
 }

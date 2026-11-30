@@ -18,6 +18,13 @@ export interface User {
     updatedAt: string
 }
 
+export interface CreateUserPayload {
+    name: string
+    email: string
+    password: string
+    profileId: number
+}
+
 export interface PaginatedUsers {
     data: User[]
     meta: PaginationMeta
