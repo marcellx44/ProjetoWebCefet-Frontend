@@ -16,7 +16,7 @@ function LayoutAluno({ caminho, children, className = '', usuario = obterUsuario
   return (
     <SidebarProvider>
       <div className="layout-aluno">
-        <AppSidebar />
+        <AppSidebar perfil="aluno" nome={usuario.nome} />
         <main className={`conteudo-aluno ${className}`}>
           <header className="layout-aluno__topbar">
             <span>{caminho}</span>

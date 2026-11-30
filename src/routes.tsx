@@ -55,34 +55,6 @@ export const router = createBrowserRouter([
         ],
       },
       {
-        path: '/aluno/inicio',
-        element: <Inicio />,
-      },
-      {
-        path: '/aluno/catalogo',
-        element: <Catalogo />,
-      },
-      {
-        path: '/aluno/matriculas',
-        element: <Matriculas />,
-      },
-      {
-        path: '/aluno/avaliacoes',
-        element: <Avaliacoes />,
-      },
-      {
-        path: '/aluno/avaliacoes/:id',
-        element: <AvaliacaoDetalhe />,
-      },
-      {
-        path: '/aluno/cursos/:id/aulas/:aulaId',
-        element: <Aula />,
-      },
-      {
-        path: '/aluno/cursos/:id',
-        element: <CursoDetalhe />,
-      },
-      {
         path: '/login',
         element: <Login />,
         handle: { layout: 'auth' },
@@ -100,6 +72,34 @@ export const router = createBrowserRouter([
         element: <Usuarios />,
       },
     ],
+  },
+  {
+    path: '/aluno/inicio',
+    element: <Inicio />,
+  },
+  {
+    path: '/aluno/catalogo',
+    element: <Catalogo />,
+  },
+  {
+    path: '/aluno/matriculas',
+    element: <Matriculas />,
+  },
+  {
+    path: '/aluno/avaliacoes',
+    element: <Avaliacoes />,
+  },
+  {
+    path: '/aluno/avaliacoes/:id',
+    element: <AvaliacaoDetalhe />,
+  },
+  {
+    path: '/aluno/cursos/:id/aulas/:aulaId',
+    element: <Aula />,
+  },
+  {
+    path: '/aluno/cursos/:id',
+    element: <CursoDetalhe />,
   },
   {
     path: '/',
