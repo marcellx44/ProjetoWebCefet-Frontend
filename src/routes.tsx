@@ -5,6 +5,7 @@ import CursoDetalhe from './pages/aluno/CursoDetalhe.tsx'
 import Matriculas from './pages/aluno/Matriculas.tsx'
 import Aula from './pages/aluno/Aula.tsx'
 import Avaliacoes from './pages/aluno/Avaliacoes.tsx'
+import AvaliacaoDetalhe from './pages/aluno/AvaliacaoDetalhe.tsx'
 import App from './App.tsx'
 
 export const router = createBrowserRouter([
@@ -24,6 +25,10 @@ export const router = createBrowserRouter([
   {
     path: '/aluno/avaliacoes',
     element: <Avaliacoes />,
+  },
+  {
+    path: '/aluno/avaliacoes/:id',
+    element: <AvaliacaoDetalhe />,
   },
   {
     path: '/aluno/cursos/:id/aulas/:aulaId',
