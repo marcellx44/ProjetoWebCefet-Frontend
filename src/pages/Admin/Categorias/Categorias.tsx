@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Eye, Plus } from 'lucide-react'
+import { Eye, Pencil, Plus, type LucideIcon } from 'lucide-react'
 import { useLocation } from 'react-router'
 import { CategoryPanel } from '@/components/CategoryPanel/CategoryPanel'
 import { DataTable, type ColunaDataTable } from '@/components/DataTable/DataTable'
@@ -13,11 +13,21 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { categoriasMock } from '@/data/categoriesMock'
-import type { Category } from '@/types/category'
+import type { Category, UpdateCategoryPayload } from '@/types/category'
 
 function criarColunasCategorias(
     onVisualizar: (categoria: Category) => void,
+    onEditar: (categoria: Category) => void,
 ): readonly ColunaDataTable<Category>[] {
+    const acoes: readonly {
+        rotulo: string
+        icone: LucideIcon
+        onAction: (categoria: Category) => void
+    }[] = [
+        { rotulo: 'Visualizar', icone: Eye, onAction: onVisualizar },
+        { rotulo: 'Editar', icone: Pencil, onAction: onEditar },
+    ]
+
     return [
         {
             id: 'nome',
@@ -42,22 +52,24 @@ function criarColunasCategorias(
             classeCelula: 'text-right',
             renderizar: (categoria) => (
                 <div className="flex items-center justify-end gap-1">
-                    <Tooltip>
-                        <TooltipTrigger
-                            render={
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label={`Visualizar categoria ${categoria.name}`}
-                                    onClick={() => onVisualizar(categoria)}
-                                />
-                            }
-                        >
-                            <Eye aria-hidden="true" className="size-4 text-muted-foreground" />
-                        </TooltipTrigger>
-                        <TooltipContent>Visualizar</TooltipContent>
-                    </Tooltip>
+                    {acoes.map(({ rotulo, icone: Icone, onAction }) => (
+                        <Tooltip key={rotulo}>
+                            <TooltipTrigger
+                                render={
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={`${rotulo} categoria ${categoria.name}`}
+                                        onClick={() => onAction(categoria)}
+                                    />
+                                }
+                            >
+                                <Icone aria-hidden="true" className="size-4 text-muted-foreground" />
+                            </TooltipTrigger>
+                            <TooltipContent>{rotulo}</TooltipContent>
+                        </Tooltip>
+                    ))}
                 </div>
             ),
         },
@@ -67,9 +79,34 @@ function criarColunasCategorias(
 export const Categorias = () => {
     const { pathname } = useLocation()
     const rota = '// ' + pathname.split('/').filter(Boolean).join(' · ')
-    const [categoriaSelecionada, setCategoriaSelecionada] = useState<Category | null>(null)
-    const categorias = categoriasMock.data
-    const colunasCategorias = criarColunasCategorias(setCategoriaSelecionada)
+    const [categorias, setCategorias] = useState<Category[]>(categoriasMock.data)
+    const [painel, setPainel] = useState<{ id: number; modo: 'view' | 'edit' } | null>(null)
+
+    const categoriaSelecionada = painel
+        ? categorias.find((item) => item.id === painel.id) ?? null
+        : null
+
+    const colunasCategorias = criarColunasCategorias(
+        (categoria) => setPainel({ id: categoria.id, modo: 'view' }),
+        (categoria) => setPainel({ id: categoria.id, modo: 'edit' }),
+    )
+
+    function handleSalvarCategoria(id: number, dados: UpdateCategoryPayload) {
+        setCategorias((atual) =>
+            atual
+                .map((categoria) =>
+                    categoria.id === id
+                        ? {
+                              ...categoria,
+                              ...dados,
+                              updatedAt: new Date().toISOString(),
+                          }
+                        : categoria,
+                )
+                .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR')),
+        )
+        setPainel(null)
+    }
 
     return (
         <>
@@ -102,7 +139,14 @@ export const Categorias = () => {
                     />
                 </TooltipProvider>
 
-                {categoriaSelecionada && <CategoryPanel category={categoriaSelecionada} />}
+                {categoriaSelecionada && painel && (
+                    <CategoryPanel
+                        key={`${categoriaSelecionada.id}-${painel.modo}`}
+                        category={categoriaSelecionada}
+                        mode={painel.modo}
+                        onSave={handleSalvarCategoria}
+                    />
+                )}
             </div>
         </>
     )
