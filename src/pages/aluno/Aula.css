@@ -1,0 +1,500 @@
+.aula-pagina {
+  min-height: 100vh;
+}
+
+.aula-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  align-items: stretch;
+  gap: 17px;
+  min-height: calc(100vh - 46px);
+  padding: 20px 25px 20px 22px;
+}
+
+.aula-principal {
+  min-width: 0;
+}
+
+.aula-breadcrumb {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 13px;
+  color: #64748b;
+  font-family: 'JetBrains Mono Variable', monospace;
+  font-size: 9px;
+}
+
+.aula-breadcrumb a {
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aula-breadcrumb a:hover {
+  color: #003e76;
+}
+
+.aula-breadcrumb strong {
+  color: #003e76;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.aula-player {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #0d2a42;
+}
+
+.aula-player iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.aula-player__capa {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0d2a42;
+}
+
+.aula-player__play {
+  display: grid;
+  width: 50px;
+  height: 50px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #ffb000;
+  color: #0d2a42;
+  cursor: pointer;
+  transition: transform 150ms ease, background 150ms ease;
+}
+
+.aula-player__play:hover {
+  transform: scale(1.06);
+  background: #ffc12e;
+}
+
+.aula-player__play:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.aula-player__play svg {
+  width: 21px;
+  height: 21px;
+  fill: currentColor;
+  stroke-width: 1.5;
+}
+
+.aula-player__linha {
+  position: absolute;
+  right: 15px;
+  bottom: 15px;
+  left: 15px;
+  height: 3px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 22%);
+}
+
+.aula-player__linha span {
+  display: block;
+  width: 31%;
+  height: 100%;
+  border-radius: inherit;
+  background: #ffb000;
+}
+
+.aula-player__legenda {
+  position: absolute;
+  z-index: 1;
+  top: 16px;
+  left: 15px;
+  max-width: calc(100% - 30px);
+  overflow: hidden;
+  color: #99cfff;
+  font-family: 'JetBrains Mono Variable', monospace;
+  font-size: 8px;
+  pointer-events: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aula-player__indisponivel {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #99cfff;
+  font-size: 12px;
+}
+
+.aula-player__indisponivel svg {
+  width: 34px;
+  height: 34px;
+}
+
+.aula-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 15px;
+}
+
+.aula-info h1 {
+  margin: 0;
+  color: #0f1b2a;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.aula-info p {
+  margin: 3px 0 0;
+  color: #64748b;
+  font-size: 9px;
+}
+
+.aula-acoes {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+
+.aula-botao {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 5px;
+  background: #fff;
+  color: #0f1b2a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.aula-botao svg {
+  width: 13px;
+  height: 13px;
+}
+
+.aula-botao:hover:not(:disabled) {
+  background: #edf1f6;
+}
+
+.aula-botao:focus-visible,
+.aula-modulo__cabecalho:focus-visible,
+.aula-item:focus-visible {
+  outline: 2px solid #589edb;
+  outline-offset: 2px;
+}
+
+.aula-botao--concluir.is-complete {
+  border-color: #b9e6c8;
+  background: #f0fbf4;
+  color: #1e8e4e;
+}
+
+.aula-botao--proxima {
+  border-color: #19377f;
+  background: #19377f;
+  color: #fff;
+}
+
+.aula-botao--proxima:hover:not(:disabled) {
+  background: #003e76;
+}
+
+.aula-botao:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.aula-endpoint {
+  margin: 16px 0 0;
+  color: #64748b;
+  font-family: 'JetBrains Mono Variable', monospace;
+  font-size: 8px;
+}
+
+.aula-painel {
+  display: flex;
+  min-width: 0;
+  min-height: calc(100vh - 86px);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #dce3ec;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.aula-painel__resumo {
+  padding: 13px 11px 12px;
+  border-bottom: 1px solid #dce3ec;
+}
+
+.aula-painel__resumo > strong {
+  display: block;
+  overflow: hidden;
+  color: #0f1b2a;
+  font-size: 10px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aula-painel__progresso-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 11px;
+  color: #64748b;
+  font-family: 'JetBrains Mono Variable', monospace;
+  font-size: 8px;
+}
+
+.aula-painel__progresso {
+  height: 5px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #edf1f6;
+}
+
+.aula-painel__progresso span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #589edb;
+}
+
+.aula-painel__conteudo {
+  padding: 0 0 10px;
+}
+
+.aula-modulo__cabecalho {
+  display: flex;
+  width: 100%;
+  min-height: 47px;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 11px;
+  border: 0;
+  border-bottom: 1px solid #dce3ec;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.aula-modulo__numero {
+  display: grid;
+  width: 23px;
+  height: 23px;
+  flex: 0 0 23px;
+  place-items: center;
+  border-radius: 4px;
+  background: #cce7ff;
+  color: #003e76;
+  font-family: 'JetBrains Mono Variable', monospace;
+  font-size: 9px;
+}
+
+.aula-modulo__nome {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.aula-modulo__nome strong {
+  overflow: hidden;
+  color: #0f1b2a;
+  font-size: 10px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aula-modulo__nome small {
+  color: #64748b;
+  font-family: 'JetBrains Mono Variable', monospace;
+  font-size: 8px;
+}
+
+.aula-modulo__cabecalho > svg {
+  width: 13px;
+  height: 13px;
+  color: #64748b;
+  transition: transform 150ms ease;
+}
+
+.aula-modulo__cabecalho > svg.is-open {
+  transform: rotate(180deg);
+}
+
+.aula-modulo__aulas {
+  display: grid;
+}
+
+.aula-item {
+  display: flex;
+  width: 100%;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 0;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.aula-item:hover {
+  background: #f6f8fb;
+}
+
+.aula-item.is-active {
+  background: #edf4ff;
+}
+
+.aula-item__status {
+  display: grid;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf1f6;
+  color: #64748b;
+}
+
+.aula-item__status svg {
+  width: 12px;
+  height: 12px;
+}
+
+.aula-item__status.is-complete {
+  background: #00a65a;
+  color: white;
+}
+
+.aula-item.is-active .aula-item__status:not(.is-complete) {
+  background: #19377f;
+  color: #fff;
+}
+
+.aula-item__texto {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.aula-item__texto strong {
+  overflow: hidden;
+  color: #526783;
+  font-size: 9px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aula-item.is-active .aula-item__texto strong {
+  color: #0f1b2a;
+  font-weight: 500;
+}
+
+.aula-item__texto small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #64748b;
+  font-size: 8px;
+}
+
+.aula-item__texto small svg {
+  width: 10px;
+  height: 10px;
+}
+
+.aula-pagina--erro {
+  padding: 24px;
+}
+
+.aula-pagina--erro p {
+  color: #0f1b2a;
+}
+
+.aula-pagina--erro a {
+  color: #003e76;
+}
+
+@media (max-width: 900px) {
+  .aula-layout {
+    grid-template-columns: minmax(0, 1fr) 230px;
+    gap: 12px;
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .aula-info {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 680px) {
+  .aula-layout {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px 14px 24px;
+  }
+
+  .aula-painel {
+    min-height: 0;
+  }
+
+  .aula-info {
+    gap: 12px;
+  }
+
+  .aula-acoes {
+    width: 100%;
+  }
+
+  .aula-botao {
+    flex: 1;
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 420px) {
+  .aula-breadcrumb {
+    gap: 5px;
+    font-size: 8px;
+  }
+
+  .aula-acoes {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
