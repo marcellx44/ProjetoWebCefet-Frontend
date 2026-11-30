@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Eye, Pencil, Plus, type LucideIcon } from 'lucide-react'
-import { useLocation } from 'react-router'
 import { CategoryPanel } from '@/components/CategoryPanel/CategoryPanel'
 import { DataTable, type ColunaDataTable } from '@/components/DataTable/DataTable'
 import { PageHeader } from '@/components/PageHeader/PageHeader'
@@ -16,6 +15,8 @@ import { categoriasMock } from '@/data/categoriesMock'
 import type { Category, CreateCategoryPayload, UpdateCategoryPayload } from '@/types/category'
 
 type EstadoPainel = { modo: 'create' } | { modo: 'view' | 'edit'; id: number } | null
+
+const ITENS_POR_PAGINA = 5
 
 function ordenarCategorias(lista: readonly Category[]) {
     return [...lista].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
@@ -83,10 +84,16 @@ function criarColunasCategorias(
 }
 
 export const Categorias = () => {
-    const { pathname } = useLocation()
-    const rota = '// ' + pathname.split('/').filter(Boolean).join(' · ')
-    const [categorias, setCategorias] = useState<Category[]>(categoriasMock.data)
+    const [categorias, setCategorias] = useState<Category[]>(() =>
+        ordenarCategorias(categoriasMock),
+    )
+    const [paginaAtual, setPaginaAtual] = useState(1)
     const [painel, setPainel] = useState<EstadoPainel>(null)
+
+    const totalPaginas = Math.max(1, Math.ceil(categorias.length / ITENS_POR_PAGINA))
+    const paginaSegura = Math.min(paginaAtual, totalPaginas)
+    const inicio = (paginaSegura - 1) * ITENS_POR_PAGINA
+    const categoriasPaginadas = categorias.slice(inicio, inicio + ITENS_POR_PAGINA)
 
     const categoriaSelecionada =
         painel && painel.modo !== 'create'
@@ -141,7 +148,6 @@ export const Categorias = () => {
     return (
         <>
             <PageHeader
-                rota={rota}
                 titulo="Categorias"
                 descricao="Categoria inativa impede criar ou publicar cursos nela."
                 acao={
@@ -161,11 +167,15 @@ export const Categorias = () => {
             >
                 <TooltipProvider>
                     <DataTable
-                        endpoint="GET /categories?sortBy=name&order=asc&page=1&limit=10"
                         colunas={colunasCategorias}
-                        dados={categorias}
+                        dados={categoriasPaginadas}
                         obterChave={(categoria) => categoria.id}
                         mensagemVazia="Nenhuma categoria encontrada."
+                        paginacao={{
+                            paginaAtual: paginaSegura,
+                            totalPaginas,
+                            onMudarPagina: setPaginaAtual,
+                        }}
                     />
                 </TooltipProvider>
 
