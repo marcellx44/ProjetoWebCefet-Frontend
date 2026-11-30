@@ -3,14 +3,9 @@ import { Link } from 'react-router'
 import LayoutAluno from '../../components/aluno/LayoutAluno'
 import { Separator } from '../../components/ui/separator'
 import { cursos } from '../../data/cursos'
+import { obterMatriculasDoUsuario, type StatusMatricula } from '../../data/dadosAluno'
+import { obterUsuarioAtual } from '../../data/usuarioAtual'
 import './Matriculas.css'
-
-type StatusMatricula = 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
-
-const matriculas = [
-  { cursoId: 1, progresso: 50, status: 'ACTIVE' as StatusMatricula },
-  { cursoId: 2, progresso: 75, status: 'ACTIVE' as StatusMatricula },
-]
 
 const abas: { label: string; status: StatusMatricula }[] = [
   { label: 'Ativas', status: 'ACTIVE' },
@@ -19,6 +14,8 @@ const abas: { label: string; status: StatusMatricula }[] = [
 ]
 
 function Matriculas() {
+  const usuario = obterUsuarioAtual()
+  const matriculas = obterMatriculasDoUsuario(usuario.id)
   const [statusSelecionado, setStatusSelecionado] = useState<StatusMatricula>('ACTIVE')
   const matriculasVisiveis = matriculas.filter(({ status }) => status === statusSelecionado)
 
@@ -49,7 +46,7 @@ function Matriculas() {
         </div>
 
         <p className="matriculas-endpoint" aria-live="polite">
-          GET /enrollments?userId=42&amp;status={statusSelecionado}
+          GET /users/{usuario.id}/enrollments?status={statusSelecionado}
         </p>
 
         {matriculasVisiveis.length > 0 ? (

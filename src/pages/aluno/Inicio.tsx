@@ -4,23 +4,26 @@ import ResumoCard from '../../components/aluno/ResumoCard'
 import { Button } from '../../components/ui/button'
 import { Separator } from '../../components/ui/separator'
 import { cursos } from '../../data/cursos'
+import { obterMatriculasDoUsuario, obterCertificadosDoUsuario } from '../../data/dadosAluno'
+import { obterAvaliacoesDoUsuario } from '../../data/avaliacoes'
+import { obterUsuarioAtual } from '../../data/usuarioAtual'
 import { Link } from 'react-router'
 import './Inicio.css'
 
-//Log do daniel: Isso aqui é apenas placeholder até a gente puxar do backend
-const matriculasAtivas = [
-  { cursoId: 1, progresso: 24 },
-  { cursoId: 2, progresso: 69 },
-  { cursoId: 3, progresso: 67 },
-]
-
 function Inicio() {
+  const usuario = obterUsuarioAtual()
+  const matriculas = obterMatriculasDoUsuario(usuario.id)
+  const matriculasAtivas = matriculas.filter((matricula) => matricula.status === 'ACTIVE')
+  const cursosConcluidos = matriculas.filter((matricula) => matricula.status === 'COMPLETED')
+  const avaliacoes = obterAvaliacoesDoUsuario(usuario.id)
+  const certificados = obterCertificadosDoUsuario(usuario.id)
+
   return (
     <LayoutAluno caminho="~/aluno/inicio">
       <div className="inicio-conteudo">
         <header className="inicio-header">
           <p className="inicio-header__local">// ALUNO · INÍCIO</p>
-          <h1 className="inicio-header__titulo">Olá, Ana</h1>
+          <h1 className="inicio-header__titulo">Olá, {usuario.nome.split(' ')[0]}</h1>
           <p className="inicio-header__descricao">
             Seus cursos, avaliações e certificados em um só lugar.
           </p>
@@ -29,16 +32,16 @@ function Inicio() {
         <Separator className="inicio-separador" />
 
         <section className="resumo-cards" aria-label="Resumo do aluno">
-          <ResumoCard titulo="Matrículas ativas" valor={2} icone={<GraduationCap />} />
-          <ResumoCard titulo="Cursos concluídos" valor={1} icone={<CircleCheck />} />
-          <ResumoCard titulo="Certificados" valor={1} icone={<Award />} />
+          <ResumoCard titulo="Matrículas ativas" valor={matriculasAtivas.length} icone={<GraduationCap />} />
+          <ResumoCard titulo="Cursos concluídos" valor={cursosConcluidos.length} icone={<CircleCheck />} />
+          <ResumoCard titulo="Certificados" valor={certificados.length} icone={<Award />} />
         </section>
 
         <div className="inicio-colunas">
           <section className="cursos-secao" aria-labelledby="cursos-titulo">
             <div className="cursos-secao__cabecalho">
               <h2 id="cursos-titulo">Continuar estudando</h2>
-              <span>GET /enrollments?status=ACTIVE</span>
+              <span>GET /users/{usuario.id}/enrollments?status=ACTIVE</span>
             </div>
 
             <div className="cursos-lista">
@@ -84,7 +87,7 @@ function Inicio() {
 
           <section className="avaliacoes-secao" aria-labelledby="avaliacoes-titulo">
             <h2 id="avaliacoes-titulo">// Avaliações dos seus cursos</h2>
-            <p>Suas avaliações aparecerão aqui.</p>
+            <p>{avaliacoes.length ? `${avaliacoes.length} avaliações vinculadas aos seus cursos.` : 'Nenhuma avaliação disponível para seus cursos.'}</p>
           </section>
         </div>
       </div>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import {
   ArrowRight,
@@ -12,6 +12,8 @@ import {
 } from 'lucide-react'
 import LayoutAluno from '../../components/aluno/LayoutAluno'
 import { cursos } from '../../data/cursos'
+import { obterAulasConcluidas, salvarAulasConcluidas } from '../../data/dadosAluno'
+import { obterUsuarioAtual } from '../../data/usuarioAtual'
 import './Aula.css'
 
 type TipoAula = 'Vídeo' | 'Artigo' | 'Quiz'
@@ -88,6 +90,7 @@ function criarModulos(cursoId: number, nomes: string[]): ModuloAulas[] {
 function Aula() {
   const { id, aulaId } = useParams()
   const navigate = useNavigate()
+  const usuario = obterUsuarioAtual()
   const curso = cursos.find((item) => item.id === Number(id))
   const modulos = useMemo(
     () => curso ? criarModulos(curso.id, curso.modulos) : [],
@@ -95,10 +98,16 @@ function Aula() {
   )
   const todasAulas = modulos.flatMap((modulo) => modulo.aulas)
   const aulaAtual = todasAulas.find((aula) => aula.id === Number(aulaId)) ?? todasAulas[0]
-  const [concluidas, setConcluidas] = useState([1, 2, 3])
+  const [concluidas, setConcluidas] = useState(() => curso
+    ? obterAulasConcluidas(usuario.id, curso.id)
+    : [])
   const [modulosAbertos, setModulosAbertos] = useState([1, 2])
   const [videoIniciado, setVideoIniciado] = useState(false)
   const urlEmbed = obterUrlEmbedYoutube(videoExemplo)
+
+  useEffect(() => {
+    if (curso) setConcluidas(obterAulasConcluidas(usuario.id, curso.id))
+  }, [curso?.id, usuario.id])
 
   if (!curso || !aulaAtual) {
     return (
@@ -126,9 +135,11 @@ function Aula() {
   }
 
   function marcarConcluida() {
-    setConcluidas((atuais) => estaConcluida
-      ? atuais.filter((item) => item !== aulaAtual.id)
-      : [...atuais, aulaAtual.id])
+    const novasConcluidas = estaConcluida
+      ? concluidas.filter((item) => item !== aulaAtual.id)
+      : [...concluidas, aulaAtual.id]
+    setConcluidas(novasConcluidas)
+    salvarAulasConcluidas(usuario.id, cursoId, novasConcluidas)
   }
 
   function irParaAula(proxima: AulaItem) {

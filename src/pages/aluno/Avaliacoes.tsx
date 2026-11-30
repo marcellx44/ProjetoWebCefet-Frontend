@@ -2,10 +2,14 @@ import { Link } from 'react-router'
 import { Eye } from 'lucide-react'
 import LayoutAluno from '../../components/aluno/LayoutAluno'
 import { Separator } from '../../components/ui/separator'
-import { avaliacoes } from '../../data/avaliacoes'
+import { obterAvaliacoesDoUsuario } from '../../data/avaliacoes'
+import { obterUsuarioAtual } from '../../data/usuarioAtual'
 import './Avaliacoes.css'
 
 function Avaliacoes() {
+  const usuario = obterUsuarioAtual()
+  const avaliacoes = obterAvaliacoesDoUsuario(usuario.id)
+
   return (
     <LayoutAluno caminho="~/aluno/avaliacoes" className="avaliacoes-pagina">
       <div className="avaliacoes-conteudo">
@@ -18,7 +22,7 @@ function Avaliacoes() {
         <Separator className="avaliacoes-separador" />
 
         <p className="avaliacoes-endpoint">
-          GET /assessments?courseId=12&nbsp; · &nbsp;GET /assessments/:id/attempts
+          GET /users/{usuario.id}/assessments&nbsp; · &nbsp;GET /assessments/:id/attempts
         </p>
 
         <div className="avaliacoes-tabela-scroll">

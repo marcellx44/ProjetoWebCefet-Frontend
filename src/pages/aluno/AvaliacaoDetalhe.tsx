@@ -3,12 +3,14 @@ import { AlertCircle, Check, ChevronRight } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 import LayoutAluno from '../../components/aluno/LayoutAluno'
 import { Separator } from '../../components/ui/separator'
-import { avaliacoes, type TentativaAvaliacao } from '../../data/avaliacoes'
+import { obterAvaliacoesDoUsuario, type TentativaAvaliacao } from '../../data/avaliacoes'
+import { obterUsuarioAtual } from '../../data/usuarioAtual'
 import './AvaliacaoDetalhe.css'
 
 function AvaliacaoDetalhe() {
   const { id } = useParams()
-  const avaliacao = avaliacoes.find((item) => item.id === Number(id))
+  const usuario = obterUsuarioAtual()
+  const avaliacao = obterAvaliacoesDoUsuario(usuario.id).find((item) => item.id === Number(id))
   const [nota, setNota] = useState('85')
   const [tentativas, setTentativas] = useState<TentativaAvaliacao[]>(() => avaliacao?.tentativas ?? [])
   const [mensagem, setMensagem] = useState('')

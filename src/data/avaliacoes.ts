@@ -8,6 +8,7 @@ export type TentativaAvaliacao = {
 }
 
 export type Avaliacao = {
+  userId: number
   id: number
   nome: string
   curso: string
@@ -18,8 +19,9 @@ export type Avaliacao = {
   tentativas: TentativaAvaliacao[]
 }
 
-export const avaliacoes: Avaliacao[] = [
+const avaliacoes: Avaliacao[] = [
   {
+    userId: 42,
     id: 7,
     nome: 'Avaliação final',
     curso: 'NestJS do Zero',
@@ -32,6 +34,7 @@ export const avaliacoes: Avaliacao[] = [
     ],
   },
   {
+    userId: 42,
     id: 8,
     nome: 'Módulo 02 · Knex',
     curso: 'NestJS do Zero',
@@ -45,6 +48,7 @@ export const avaliacoes: Avaliacao[] = [
     ],
   },
   {
+    userId: 42,
     id: 9,
     nome: 'Módulo 01 · Introdução',
     curso: 'NestJS do Zero',
@@ -57,6 +61,7 @@ export const avaliacoes: Avaliacao[] = [
     ],
   },
   {
+    userId: 42,
     id: 10,
     nome: 'Módulo 01 · Componentes',
     curso: 'React Moderno',
@@ -71,3 +76,7 @@ export const avaliacoes: Avaliacao[] = [
     ],
   },
 ]
+
+export function obterAvaliacoesDoUsuario(userId: number): Avaliacao[] {
+  return avaliacoes.filter((avaliacao) => avaliacao.userId === userId)
+}

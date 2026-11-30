@@ -2,28 +2,17 @@ import type { ReactNode } from 'react'
 import { AppSidebar } from '../Sidebar/AppSidebar'
 import { Avatar, AvatarFallback } from '../ui/avatar'
 import { SidebarProvider } from '../ui/sidebar'
+import { obterUsuarioAtual, type Usuario } from '../../data/usuarioAtual'
 import './LayoutAluno.css'
-
-type IdentidadeUsuario = {
-  nome: string
-  iniciais: string
-  funcao: string
-}
 
 type LayoutAlunoProps = {
   caminho: string
   children: ReactNode
   className?: string
-  usuario?: IdentidadeUsuario
+  usuario?: Usuario
 }
 
-const usuarioPadrao: IdentidadeUsuario = {
-  nome: 'Ana Souza',
-  iniciais: 'AS',
-  funcao: 'Aluna',
-}
-
-function LayoutAluno({ caminho, children, className = '', usuario = usuarioPadrao }: LayoutAlunoProps) {
+function LayoutAluno({ caminho, children, className = '', usuario = obterUsuarioAtual() }: LayoutAlunoProps) {
   return (
     <SidebarProvider>
       <div className="layout-aluno">
