@@ -9,6 +9,7 @@ import { Painel as AdminPainel } from './pages/Admin/Painel/Painel.tsx'
 import { Usuarios } from './pages/Admin/Usuarios/Usuarios.tsx'
 import { Categorias } from './pages/Admin/Categorias/Categorias.tsx'
 import { Login } from './pages/Login/Login.tsx'
+import { Register } from './pages/Register/Register.tsx'
 
 import { MeusCursos } from './pages/Instrutor/MeusCursos/MeusCursos.tsx'
 import { Painel } from './pages/Instrutor/Painel/Painel.tsx'
@@ -58,6 +59,11 @@ export const router = createBrowserRouter([
         path: '/login',
         element: <Login />,
         handle: { layout: 'auth' },
+      },
+      {
+        path: '/register',
+        element: <Register />,
+        handle: { layout: 'auth' }
       },
       {
         path: '/admin',
