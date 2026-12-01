@@ -15,6 +15,7 @@ import { Painel } from './pages/Instrutor/Painel/Painel.tsx'
 import { CriarCurso } from './pages/Instrutor/CriarCurso/CriarCurso.tsx'
 import { EditarCurso } from './pages/Instrutor/EditarCurso/EditarCurso.tsx'
 import { NovaAula } from './pages/Instrutor/NovaAula/NovaAula.tsx'
+import { Progresso } from './pages/Instrutor/Progresso/Progresso.tsx'
 
 import {
   InstructorCourseProvider,
@@ -41,6 +42,7 @@ export const router = createBrowserRouter([
           { index: true, element: <Navigate to="painel" replace /> },
           { path: 'painel', element: <Painel /> },
           { path: 'cursos', element: <MeusCursos /> },
+          { path: 'progresso', element: <Progresso /> },
           { path: 'cursos/novo', element: <CriarCurso /> },
           {
             path: 'cursos/:id',
