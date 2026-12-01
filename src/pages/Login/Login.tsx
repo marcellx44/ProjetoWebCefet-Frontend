@@ -7,7 +7,10 @@ export function Login() {
 
   return (
     <AuthShell>
-      <LoginForm onCreateAccount={() => navigate('/register')} />
+      <LoginForm
+        onCreateAccount={() => navigate('/register')}
+        onForgotPassword={() => navigate('/forgot-password')}
+      />
     </AuthShell>
   )
 }
