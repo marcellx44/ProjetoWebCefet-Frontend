@@ -15,7 +15,12 @@ export const AppLayout = () => {
   const handles = useMatches().map((match) => match.handle as AppLayoutHandle | undefined)
   const isAuthPage = handles.some((handle) => handle?.layout === 'auth')
   const routeHandle = handles.findLast((handle) => handle?.perfil)
-  const perfil = routeHandle?.perfil ?? 'admin'
+  const perfilDaRota: Perfil = location.pathname.startsWith('/aluno/')
+    ? 'aluno'
+    : location.pathname.startsWith('/instrutor/')
+      ? 'instrutor'
+      : 'admin'
+  const perfil = routeHandle?.perfil ?? perfilDaRota
   const nome = routeHandle?.nome ?? (perfil === 'instrutor' ? 'Rafael Lima' : 'Maria Silva')
   const cargo = perfil === 'admin' ? 'Admin' : nomeDoPerfil[perfil]
 
@@ -23,7 +28,7 @@ export const AppLayout = () => {
 
   return (
     <SidebarProvider style={{ "--sidebar-width-icon": "4rem" } as React.CSSProperties}>
-      <AppSidebar perfil={perfil} nome={perfil === 'instrutor' ? nome : undefined} />
+      <AppSidebar perfil={perfil} nome={nome} />
       <SidebarInset className="min-w-0">
         <Header rota={location.pathname} nome={nome} cargo={cargo} />
         {perfil === 'instrutor' ? (
