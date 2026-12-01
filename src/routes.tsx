@@ -8,6 +8,7 @@ import { Perfis } from './pages/Admin/Perfis/Perfis.tsx'
 import { Painel as AdminPainel } from './pages/Admin/Painel/Painel.tsx'
 import { Usuarios } from './pages/Admin/Usuarios/Usuarios.tsx'
 import { Categorias } from './pages/Admin/Categorias/Categorias.tsx'
+import { Permissoes } from './pages/Admin/Permissoes/Permissoes.tsx'
 import { Login } from './pages/Login/Login.tsx'
 import { Register } from './pages/Register/Register.tsx'
 
@@ -79,7 +80,11 @@ export const router = createBrowserRouter([
       },
       {
         path: '/admin/categorias',
-        element: <Categorias />
+        element: <Categorias />,
+      },
+      {
+        path: '/admin/permissoes',
+        element: <Permissoes />,
       },
     ],
   },
