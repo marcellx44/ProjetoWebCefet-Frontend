@@ -1,7 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 
-import App from './App.tsx'
-
 import { Landing } from './pages/Landing/Landing.tsx'
 import { NotFound } from './pages/NotFound/NotFound.tsx'
 import { AppLayout } from './layouts/AppLayout.tsx'
@@ -9,7 +7,7 @@ import { AppLayout } from './layouts/AppLayout.tsx'
 import { Perfis } from './pages/Admin/Perfis/Perfis.tsx'
 import { Painel as AdminPainel } from './pages/Admin/Painel/Painel.tsx'
 import { Usuarios } from './pages/Admin/Usuarios/Usuarios.tsx'
-
+import { Categorias } from './pages/Admin/Categorias/Categorias.tsx'
 import { Login } from './pages/Login/Login.tsx'
 
 import { MeusCursos } from './pages/Instrutor/MeusCursos/MeusCursos.tsx'
@@ -70,6 +68,10 @@ export const router = createBrowserRouter([
       {
         path: '/admin/usuarios',
         element: <Usuarios />,
+      },
+      {
+        path: '/admin/categorias',
+        element: <Categorias />
       },
     ],
   },
