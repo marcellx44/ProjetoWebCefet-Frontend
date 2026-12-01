@@ -30,6 +30,7 @@ import Matriculas from './pages/aluno/Matriculas.tsx'
 import Aula from './pages/aluno/Aula.tsx'
 import Avaliacoes from './pages/aluno/Avaliacoes.tsx'
 import AvaliacaoDetalhe from './pages/aluno/AvaliacaoDetalhe.tsx'
+import Certificados from './pages/aluno/Certificados.tsx'
 
 export const router = createBrowserRouter([
   {
@@ -88,6 +89,10 @@ export const router = createBrowserRouter([
   {
     path: '/aluno/avaliacoes',
     element: <Avaliacoes />,
+  },
+  {
+    path: '/aluno/certificados',
+    element: <Certificados />,
   },
   {
     path: '/aluno/avaliacoes/:id',

@@ -48,7 +48,7 @@ export const menuAluno = [
                 id: 5,
                 nome: "Certificados",
                 icone: Award,
-                url: "/certificados",
+                url: "/aluno/certificados",
             }
         ]
     },
