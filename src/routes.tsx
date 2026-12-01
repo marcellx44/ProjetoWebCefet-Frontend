@@ -12,6 +12,7 @@ import { Permissoes } from './pages/Admin/Permissoes/Permissoes.tsx'
 import { Login } from './pages/Login/Login.tsx'
 import { Register } from './pages/Register/Register.tsx'
 import { ForgotPassword } from './pages/ForgotPassword/ForgotPassword.tsx'
+import { ResetPassword } from './pages/ResetPassword/ResetPassword.tsx'
 
 import { MeusCursos } from './pages/Instrutor/MeusCursos/MeusCursos.tsx'
 import { Painel } from './pages/Instrutor/Painel/Painel.tsx'
@@ -70,6 +71,11 @@ export const router = createBrowserRouter([
       {
         path: '/forgot-password',
         element: <ForgotPassword />,
+        handle: { layout: 'auth' }
+      },
+      {
+        path: '/reset-password',
+        element: <ResetPassword />,
         handle: { layout: 'auth' }
       },
       {
