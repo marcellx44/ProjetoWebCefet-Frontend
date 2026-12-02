@@ -1,7 +1,5 @@
 import { createBrowserRouter, Navigate } from 'react-router'
 
-import App from './App.tsx'
-
 import { Landing } from './pages/Landing/Landing.tsx'
 import { NotFound } from './pages/NotFound/NotFound.tsx'
 import { AppLayout } from './layouts/AppLayout.tsx'
@@ -72,6 +70,7 @@ export const router = createBrowserRouter([
         path: '/admin/usuarios',
         element: <Usuarios />,
       },
+
     ],
   },
   {
