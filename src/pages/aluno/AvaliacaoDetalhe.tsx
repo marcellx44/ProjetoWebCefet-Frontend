@@ -5,7 +5,6 @@ import LayoutAluno from '../../components/aluno/LayoutAluno'
 import { Separator } from '../../components/ui/separator'
 import { obterAvaliacoesDoUsuario, type TentativaAvaliacao } from '../../data/avaliacoes'
 import { obterUsuarioAtual } from '../../data/usuarioAtual'
-import './AvaliacaoDetalhe.css'
 
 function AvaliacaoDetalhe() {
   const { id } = useParams()
@@ -50,42 +49,41 @@ function AvaliacaoDetalhe() {
 
   if (!avaliacao) {
     return (
-      <LayoutAluno caminho={`~/aluno/avaliacoes/${id ?? ''}`} className="avaliacao-detalhe-pagina">
-        <div className="avaliacao-detalhe-conteudo">
-          <p>Avaliação não encontrada.</p>
-          <Link to="/aluno/avaliacoes">Voltar às avaliações</Link>
+      <LayoutAluno caminho={`~/aluno/avaliacoes/${id ?? ''}`}>
+        <div className="px-[18px] pb-7 pt-[17px] max-[760px]:px-[14px] max-[760px]:pb-6">
+          <p className="text-foreground">Avaliação não encontrada.</p>
+          <Link className="text-primary" to="/aluno/avaliacoes">Voltar às avaliações</Link>
         </div>
       </LayoutAluno>
     )
   }
 
   return (
-    <LayoutAluno caminho={`~/aluno/avaliacoes/${avaliacao.id}`} className="avaliacao-detalhe-pagina">
-      <div className="avaliacao-detalhe-conteudo">
-        <nav className="avaliacao-detalhe-breadcrumb" aria-label="Navegação estrutural">
-          <Link to="/aluno/avaliacoes">Avaliações</Link>
-          <ChevronRight aria-hidden="true" />
-          <span>{avaliacao.curso}</span>
-          <ChevronRight aria-hidden="true" />
+    <LayoutAluno caminho={`~/aluno/avaliacoes/${avaliacao.id}`}>
+      <div className="px-[18px] pb-7 pt-[17px] max-[760px]:px-[14px] max-[760px]:pb-6">
+        <nav className="mb-2 flex min-w-0 items-center gap-1.5 text-[10px] text-[#64748b] [&_a]:text-inherit [&_a]:no-underline [&_a:hover]:text-primary [&_svg]:size-[10px] [&_strong]:truncate [&_strong]:font-medium [&_strong]:text-foreground" aria-label="Navegação estrutural">
+          <Link to="/aluno/avaliacoes">Avaliações</Link><ChevronRight aria-hidden="true" />
+          <span>{avaliacao.curso}</span><ChevronRight aria-hidden="true" />
           <strong>{avaliacao.nome}</strong>
         </nav>
 
-        <header className="avaliacao-detalhe-cabecalho">
-          <p>// AVALIAÇÃO · {avaliacao.id}</p>
-          <h1>{avaliacao.nome} · {avaliacao.curso}</h1>
-          <span>Registre a nota da sua tentativa. A aprovação é calculada pela nota mínima.</span>
+        <header>
+          <p className="mb-[5px] font-mono text-[9px] tracking-[0.04em] text-[#64748b]">// AVALIAÇÃO · {avaliacao.id}</p>
+          <h1 className="m-0 text-[26px] font-semibold leading-[1.3] text-[#111827]">{avaliacao.nome} · {avaliacao.curso}</h1>
+          <span className="mt-[5px] block text-xs text-[#64748b]">Registre a nota da sua tentativa. A aprovação é calculada pela nota mínima.</span>
         </header>
 
-        <Separator className="avaliacao-detalhe-separador" />
+        <Separator className="mb-[13px] mt-[14px]" />
 
-        <div className="avaliacao-detalhe-grade">
-          <div className="avaliacao-detalhe-principal">
-            <form className="avaliacao-tentativa" onSubmit={enviarTentativa}>
-              <p className="avaliacao-tentativa__rotulo">// NOVA TENTATIVA</p>
-              <label htmlFor="nota-avaliacao">Nota obtida (0 a 100)</label>
-              <div className="avaliacao-tentativa__linha">
-                <div className="avaliacao-tentativa__campo">
+        <div className="grid grid-cols-1 items-start gap-[14px] min-[761px]:grid-cols-[minmax(0,1fr)_188px]">
+          <div className="grid min-w-0 gap-3">
+            <form className="rounded-[5px] border border-border bg-white px-[14px] pb-[11px] pt-[13px]" onSubmit={enviarTentativa}>
+              <p className="mb-2.5 mt-0 font-mono text-[9px] tracking-[0.04em] text-[#64748b]">// NOVA TENTATIVA</p>
+              <label className="mb-1 block text-[11px] text-foreground" htmlFor="nota-avaliacao">Nota obtida (0 a 100)</label>
+              <div className="flex items-center gap-1.5 max-[480px]:items-stretch max-[480px]:flex-col">
+                <div className="grid min-w-0 flex-1 gap-1">
                   <input
+                    className="h-[25px] w-full rounded border border-[#589edb] bg-white px-[9px] text-[11px] text-foreground focus-visible:outline-2 focus-visible:outline-[#589edb] focus-visible:outline-offset-1 disabled:bg-background disabled:text-[#64748b]"
                     id="nota-avaliacao"
                     type="number"
                     min="0"
@@ -96,52 +94,52 @@ function AvaliacaoDetalhe() {
                     onChange={(event) => setNota(event.target.value)}
                     required
                   />
-                  <span>
+                  <span className="text-[9px] text-[#64748b]">
                     {bloqueada
                       ? 'Não há mais tentativas disponíveis.'
                       : `Tentativa ${numeroTentativa} de ${avaliacao.limiteTentativas}`}
                   </span>
                 </div>
-                <button type="submit" disabled={bloqueada}>
+                <button className="inline-flex h-[26px] shrink-0 cursor-pointer items-center justify-center gap-[5px] rounded border border-[#19377f] bg-[#19377f] px-2.5 text-[11px] text-white hover:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#589edb] disabled:cursor-not-allowed disabled:opacity-55 max-[480px]:min-h-[30px]" type="submit" disabled={bloqueada}>
                   <Check aria-hidden="true" />
                   Enviar tentativa
                 </button>
               </div>
-              <p className="avaliacao-tentativa__endpoint">
+              <p className="mb-0 mt-2 font-mono text-[9px] text-[#64748b]">
                 POST /assessments/{avaliacao.id}/attempts &#123; enrollmentId: 88, score: {nota || 0} &#125;
               </p>
-              {mensagem && <p className="avaliacao-tentativa__mensagem" aria-live="polite">{mensagem}</p>}
+              {mensagem && <p className="mb-0 mt-[7px] text-[10px] text-success" aria-live="polite">{mensagem}</p>}
             </form>
 
-            <section className="avaliacao-historico" aria-labelledby="tentativas-titulo">
-              <div className="avaliacao-historico__cabecalho">
-                <h2 id="tentativas-titulo">Suas tentativas</h2>
-                <code>GET /assessments/{avaliacao.id}/attempts</code>
+            <section aria-labelledby="tentativas-titulo">
+              <div className="mb-2 flex items-center justify-between gap-2.5 max-[480px]:items-start max-[480px]:flex-col">
+                <h2 className="m-0 text-xs font-medium text-foreground" id="tentativas-titulo">Suas tentativas</h2>
+                <code className="truncate font-mono text-[9px] text-[#64748b]">GET /assessments/{avaliacao.id}/attempts</code>
               </div>
-              <div className="avaliacao-historico__tabela-scroll">
-                <table>
+              <div className="overflow-x-auto rounded-[5px] border border-border bg-white">
+                <table className="w-full min-w-[410px] border-collapse text-left">
                   <thead>
                     <tr>
-                      <th scope="col">#</th>
-                      <th scope="col">NOTA</th>
-                      <th scope="col">RESULTADO</th>
-                      <th scope="col">DATA</th>
+                      <th className="h-[22px] bg-muted px-[9px] font-mono text-[8px] font-medium text-[#64748b]" scope="col">#</th>
+                      <th className="h-[22px] bg-muted px-[9px] font-mono text-[8px] font-medium text-[#64748b]" scope="col">NOTA</th>
+                      <th className="h-[22px] bg-muted px-[9px] font-mono text-[8px] font-medium text-[#64748b]" scope="col">RESULTADO</th>
+                      <th className="h-[22px] bg-muted px-[9px] font-mono text-[8px] font-medium text-[#64748b]" scope="col">DATA</th>
                     </tr>
                   </thead>
                   <tbody>
                     {tentativas.length ? tentativas.map((tentativa) => (
-                      <tr key={tentativa.numero}>
-                        <td>{tentativa.numero}</td>
-                        <td>{tentativa.nota}</td>
-                        <td>
-                          <span className={`avaliacao-resultado ${tentativa.resultado === 'APROVADA' ? 'is-aprovada' : 'is-reprovada'}`}>
-                            <i aria-hidden="true" />{tentativa.resultado}
+                      <tr className="last:[&>td]:border-b-0" key={tentativa.numero}>
+                        <td className="h-9 whitespace-nowrap border-t border-[#e4eaf1] px-[9px] font-mono text-[9px] text-foreground">{tentativa.numero}</td>
+                        <td className="h-9 whitespace-nowrap border-t border-[#e4eaf1] px-[9px] font-mono text-[9px] text-foreground">{tentativa.nota}</td>
+                        <td className="h-9 whitespace-nowrap border-t border-[#e4eaf1] px-[9px] font-mono text-[9px] text-foreground">
+                          <span className={`inline-flex items-center gap-1 rounded px-[5px] py-0.5 text-[8px] ${tentativa.resultado === 'APROVADA' ? 'bg-[#d9f8e7] text-[#008747]' : 'bg-[#ffe0e0] text-[#c62828]'}`}>
+                            <i className="size-1 rounded-full bg-current" aria-hidden="true" />{tentativa.resultado}
                           </span>
                         </td>
-                        <td>{tentativa.data}</td>
+                        <td className="h-9 whitespace-nowrap border-t border-[#e4eaf1] px-[9px] font-mono text-[9px] text-foreground">{tentativa.data}</td>
                       </tr>
                     )) : (
-                      <tr><td className="avaliacao-historico__vazio" colSpan={4}>Nenhuma tentativa registrada.</td></tr>
+                      <tr><td className="h-9 border-t border-[#e4eaf1] px-[9px] text-center font-sans text-[9px] text-[#64748b]" colSpan={4}>Nenhuma tentativa registrada.</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -149,19 +147,19 @@ function AvaliacaoDetalhe() {
             </section>
           </div>
 
-          <aside className="avaliacao-regras" aria-label="Regras da avaliação">
-            <h2>// REGRAS DA AVALIAÇÃO</h2>
-            <dl>
-              <div><dt>tipo</dt><dd>{avaliacao.tipo}</dd></div>
-              <div><dt>nota mínima</dt><dd>{avaliacao.notaMinima}</dd></div>
-              <div><dt>máx. tentativas</dt><dd>{avaliacao.limiteTentativas}</dd></div>
-              <div><dt>matrícula</dt><dd>ACTIVE</dd></div>
+          <aside className="rounded-[5px] border border-border bg-white px-[11px] pb-[11px] pt-3 max-[760px]:order-first" aria-label="Regras da avaliação">
+            <h2 className="mb-2 mt-0 font-mono text-[9px] font-medium tracking-[0.04em] text-[#64748b]">// REGRAS DA AVALIAÇÃO</h2>
+            <dl className="m-0">
+              <div className="flex justify-between gap-2 border-b border-[#e4eaf1] py-2 text-[9px]"><dt className="font-mono text-[#64748b]">tipo</dt><dd className="m-0 text-right font-mono text-foreground">{avaliacao.tipo}</dd></div>
+              <div className="flex justify-between gap-2 border-b border-[#e4eaf1] py-2 text-[9px]"><dt className="font-mono text-[#64748b]">nota mínima</dt><dd className="m-0 text-right font-mono text-foreground">{avaliacao.notaMinima}</dd></div>
+              <div className="flex justify-between gap-2 border-b border-[#e4eaf1] py-2 text-[9px]"><dt className="font-mono text-[#64748b]">máx. tentativas</dt><dd className="m-0 text-right font-mono text-foreground">{avaliacao.limiteTentativas}</dd></div>
+              <div className="flex justify-between gap-2 border-b border-[#e4eaf1] py-2 text-[9px]"><dt className="font-mono text-[#64748b]">matrícula</dt><dd className="m-0 text-right font-mono text-foreground">ACTIVE</dd></div>
             </dl>
-            <div className="avaliacao-regras__aviso">
+            <div className="mt-2 flex items-start gap-[7px] rounded-[5px] border border-[#ffbd3a] bg-[#fff5d9] p-2 text-[#8a5b00] [&_svg]:size-3 [&_svg]:shrink-0">
               <AlertCircle aria-hidden="true" />
               <div>
-                <strong>Erros possíveis</strong>
-                <p>Limite de tentativas atingido · avaliação já aprovada · matrícula não ativa.</p>
+                <strong className="mb-[3px] block text-[10px] font-medium">Erros possíveis</strong>
+                <p className="m-0 text-[9px] leading-[1.4]">Limite de tentativas atingido · avaliação já aprovada · matrícula não ativa.</p>
               </div>
             </div>
           </aside>
