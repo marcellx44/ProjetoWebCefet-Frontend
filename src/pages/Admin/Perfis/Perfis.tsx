@@ -1,8 +1,10 @@
+import { useState } from "react"
+import { NovoPerfilDialog, type NovoPerfilValues } from "@/components/NovoPerfilDialog/NovoPerfilDialog"
 import { PageHeader } from "@/components/PageHeader/PageHeader"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import type { PaginatedProfiles, ProfileRole } from "@/types/profile"
+import type { PaginatedProfiles, Profile, ProfileRole } from "@/types/profile"
 import { GraduationCap, KeyRound, Plus, Shield, User, type LucideIcon } from "lucide-react"
 import { useLocation } from "react-router"
 
@@ -56,6 +58,21 @@ const visualPorRole: Record<ProfileRole,
 export const Perfis = () => {
     const { pathname } = useLocation()
     const rota = '// ' + pathname.split('/').filter(Boolean).join(' · ')
+    const [perfis, setPerfis] = useState(resposta.data)
+    const [novoPerfilAberto, setNovoPerfilAberto] = useState(false)
+
+    function adicionarPerfil(values: NovoPerfilValues) {
+        const agora = new Date().toISOString()
+        const perfil: Profile = {
+            ...values,
+            id: Math.max(0, ...perfis.map((item) => item.id)) + 1,
+            status: 'ACTIVE',
+            createdAt: agora,
+            updatedAt: agora,
+            deletedAt: null,
+        }
+        setPerfis((atuais) => [...atuais, perfil])
+    }
 
     return (
         <>
@@ -64,7 +81,7 @@ export const Perfis = () => {
                 titulo="Perfis de acesso"
                 descricao="Cada usuário tem um perfil. As permissões do perfil definem o acesso às rotas."
                 acao={
-                    <Button>
+                    <Button onClick={() => setNovoPerfilAberto(true)}>
                         <Plus className="size-[18px]" />
                         Novo perfil
                     </Button>
@@ -74,7 +91,7 @@ export const Perfis = () => {
             <p className="font-mono text-mono-sm text-muted-foreground">GET /profiles</p>
 
             <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-                {resposta.data.map((perfil) => {
+                {perfis.map((perfil) => {
                     const { icone: Icone, variante } = visualPorRole[perfil.role]
                     const ativo = perfil.status === 'ACTIVE'
 
@@ -112,6 +129,12 @@ export const Perfis = () => {
                     )
                 })}
             </div>
+
+            <NovoPerfilDialog
+                open={novoPerfilAberto}
+                onOpenChange={setNovoPerfilAberto}
+                onSubmit={adicionarPerfil}
+            />
         </>
     )
 }
