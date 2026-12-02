@@ -30,7 +30,7 @@ export function CourseModules({ courseId, modules, onAddModule, onAddLesson }: C
       {sortedModules.length > 0 ? (
         <div className="space-y-4">
           {sortedModules.map((module) => (
-            <CourseModuleCard key={module.id} module={module} onAddLesson={onAddLesson} />
+            <CourseModuleCard key={module.id} courseId={courseId} module={module} onAddLesson={onAddLesson} />
           ))}
         </div>
       ) : (

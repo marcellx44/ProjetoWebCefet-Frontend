@@ -1,5 +1,6 @@
 import type { CourseModule } from '@/components/CourseModuleCard/CourseModuleCard'
 import type { LessonFormValues } from '@/components/LessonForm/LessonForm'
+import type { ModuleFormValues } from '@/components/ModuleForm/ModuleForm'
 
 export function insertModule(modules: readonly CourseModule[], module: CourseModule): readonly CourseModule[] {
   return [
@@ -10,7 +11,7 @@ export function insertModule(modules: readonly CourseModule[], module: CourseMod
   ]
 }
 
-export function insertLesson(modules: readonly CourseModule[], values: LessonFormValues, lessonId: string): readonly CourseModule[] {
+export function insertLesson(modules: readonly CourseModule[], values: LessonFormValues, lessonId: number | string): readonly CourseModule[] {
   if (!modules.some((module) => module.id === values.moduleId)) {
     throw new Error('Módulo não encontrado neste curso.')
   }
@@ -31,4 +32,33 @@ export function insertLesson(modules: readonly CourseModule[], values: LessonFor
       ],
     }
   })
+}
+
+export function updateModule(modules: readonly CourseModule[], moduleId: number | string, values: ModuleFormValues): readonly CourseModule[] {
+  const module = modules.find((item) => item.id === moduleId)
+  if (!module) throw new Error('Módulo não encontrado neste curso.')
+
+  const remainingModules = modules
+    .filter((item) => item.id !== moduleId)
+    .map((item) => item.order > module.order ? { ...item, order: item.order - 1 } : item)
+
+  return insertModule(remainingModules, { ...module, ...values })
+}
+
+export function updateLesson(modules: readonly CourseModule[], lessonId: number | string, values: LessonFormValues): readonly CourseModule[] {
+  const sourceModule = modules.find((module) => module.lessons.some((lesson) => lesson.id === lessonId))
+  const lesson = sourceModule?.lessons.find((item) => item.id === lessonId)
+  if (!sourceModule || !lesson) throw new Error('Aula não encontrada neste curso.')
+
+  const remainingModules = modules.map((module) => module.id !== sourceModule.id ? module : {
+    ...module,
+    lessons: module.lessons
+      .filter((item) => item.id !== lessonId)
+      .map((item) => item.order > lesson.order ? { ...item, order: item.order - 1 } : item),
+  })
+
+  return insertLesson(remainingModules, {
+    ...values,
+    order: values.order ?? (sourceModule.id === values.moduleId ? lesson.order : undefined),
+  }, lessonId)
 }

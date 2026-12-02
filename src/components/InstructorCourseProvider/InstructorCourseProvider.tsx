@@ -6,7 +6,12 @@ import type { CourseModule } from '@/components/CourseModuleCard/CourseModuleCar
 import type { LessonFormValues } from '@/components/LessonForm/LessonForm'
 import type { ModuleFormValues } from '@/components/ModuleForm/ModuleForm'
 import { Button } from '@/components/ui/button'
-import { insertLesson, insertModule } from './courseModules'
+import {
+  insertLesson,
+  insertModule,
+  updateLesson as updateCourseLesson,
+  updateModule as updateCourseModule,
+} from './courseModules'
 
 interface InstructorCourse extends CourseCardData {
   level: CourseLevel
@@ -19,6 +24,8 @@ export interface InstructorCourseContext {
   course: InstructorCourse
   createModule: (values: ModuleFormValues) => CourseModule
   createLesson: (values: LessonFormValues) => void
+  updateModule: (moduleId: number | string, values: ModuleFormValues) => void
+  updateLesson: (lessonId: number | string, values: LessonFormValues) => void
 }
 
 interface InstructorCoursesContext {
@@ -44,8 +51,8 @@ const initialCourses: readonly InstructorCourse[] = [
         order: 1,
         status: 'ACTIVE',
         lessons: [
-          { id: 1, title: 'O que é o NestJS', order: 1, type: 'VIDEO' },
-          { id: 2, title: 'Módulos e providers', order: 2, type: 'ARTICLE' },
+          { id: 1, title: 'O que é o NestJS', content: 'https://videos.exemplo.com/nestjs/introducao.mp4', order: 1, type: 'VIDEO' },
+          { id: 2, title: 'Módulos e providers', content: 'Introdução aos módulos e providers do NestJS.', order: 2, type: 'ARTICLE' },
         ],
       },
       {
@@ -54,8 +61,8 @@ const initialCourses: readonly InstructorCourse[] = [
         order: 2,
         status: 'ACTIVE',
         lessons: [
-          { id: 3, title: 'Migrations e seeds', order: 3, type: 'VIDEO' },
-          { id: 4, title: 'Query builder', order: 4, type: 'VIDEO' },
+          { id: 3, title: 'Migrations e seeds', content: 'https://videos.exemplo.com/nestjs/migrations.mp4', order: 3, type: 'VIDEO' },
+          { id: 4, title: 'Query builder', content: 'https://videos.exemplo.com/nestjs/query-builder.mp4', order: 4, type: 'VIDEO' },
         ],
       },
     ],
@@ -76,7 +83,7 @@ const initialCourses: readonly InstructorCourse[] = [
         order: 1,
         status: 'ACTIVE',
         lessons: [
-          { id: 5, title: 'Containers e imagens', order: 1, type: 'VIDEO' },
+          { id: 5, title: 'Containers e imagens', content: 'https://videos.exemplo.com/docker/containers.mp4', order: 1, type: 'VIDEO' },
         ],
       },
     ],
@@ -139,7 +146,32 @@ export function InstructorCourseProvider() {
     }))
   }
 
-  const context: InstructorCourseContext = { course, createModule, createLesson }
+  const updateModule = (moduleId: number | string, values: ModuleFormValues) => {
+    if (!course.modules.some((module) => module.id === moduleId)) {
+      throw new Error('Módulo não encontrado neste curso.')
+    }
+
+    setCourses((current) => current.map((item) => item.id !== course.id ? item : {
+      ...item,
+      modules: updateCourseModule(item.modules, moduleId, values),
+    }))
+  }
+
+  const updateLesson = (lessonId: number | string, values: LessonFormValues) => {
+    if (!course.modules.some((module) => module.lessons.some((lesson) => lesson.id === lessonId))) {
+      throw new Error('Aula não encontrada neste curso.')
+    }
+    if (!course.modules.some((module) => module.id === values.moduleId)) {
+      throw new Error('Módulo não encontrado neste curso.')
+    }
+
+    setCourses((current) => current.map((item) => item.id !== course.id ? item : {
+      ...item,
+      modules: updateCourseLesson(item.modules, lessonId, values),
+    }))
+  }
+
+  const context: InstructorCourseContext = { course, createModule, createLesson, updateModule, updateLesson }
 
   return <Outlet key={course.id} context={context} />
 }
