@@ -21,6 +21,7 @@ import { EditarCurso } from './pages/Instrutor/EditarCurso/EditarCurso.tsx'
 import { NovaAula } from './pages/Instrutor/NovaAula/NovaAula.tsx'
 import { EditarAula } from './pages/Instrutor/EditarAula/EditarAula.tsx'
 import { Progresso } from './pages/Instrutor/Progresso/Progresso.tsx'
+import { Alunos } from './pages/Instrutor/Alunos/Alunos.tsx'
 
 import {
   InstructorCourseProvider,
@@ -49,6 +50,7 @@ export const router = createBrowserRouter([
           { path: 'painel', element: <Painel /> },
           { path: 'cursos', element: <MeusCursos /> },
           { path: 'progresso', element: <Progresso /> },
+          { path: 'alunos', element: <Alunos /> },
           { path: 'cursos/novo', element: <CriarCurso /> },
           {
             path: 'cursos/:id',
