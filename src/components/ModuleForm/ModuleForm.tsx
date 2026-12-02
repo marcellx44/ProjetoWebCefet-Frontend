@@ -16,6 +16,8 @@ import {
 export type ModuleFormValues = Pick<CourseModule, 'title' | 'order' | 'status'>
 
 interface ModuleFormProps {
+  mode?: 'create' | 'edit'
+  moduleId?: number | string
   courseId: number | string
   defaultValues?: Partial<ModuleFormValues>
   onSubmit: (values: ModuleFormValues) => void | Promise<void>
@@ -26,8 +28,9 @@ type SubmissionStatus = 'idle' | 'success' | 'error'
 
 const statuses: readonly ModuleFormValues['status'][] = ['ACTIVE', 'INACTIVE']
 
-export function ModuleForm({ courseId, defaultValues, onSubmit }: ModuleFormProps) {
+export function ModuleForm({ mode = 'create', moduleId, courseId, defaultValues, onSubmit }: ModuleFormProps) {
   const id = useId()
+  const isEditing = mode === 'edit'
   const [title, setTitle] = useState(defaultValues?.title ?? '')
   const [order, setOrder] = useState(defaultValues?.order?.toString() ?? '')
   const [status, setStatus] = useState<ModuleFormValues['status']>(defaultValues?.status ?? 'ACTIVE')
@@ -66,9 +69,11 @@ export function ModuleForm({ courseId, defaultValues, onSubmit }: ModuleFormProp
     setIsSubmitting(true)
     try {
       await onSubmit({ title: title.trim(), order: parsedOrder, status })
-      setTitle('')
-      setOrder('')
-      setStatus('ACTIVE')
+      if (!isEditing) {
+        setTitle('')
+        setOrder('')
+        setStatus('ACTIVE')
+      }
       setSubmissionStatus('success')
     } catch {
       setSubmissionStatus('error')
@@ -82,7 +87,7 @@ export function ModuleForm({ courseId, defaultValues, onSubmit }: ModuleFormProp
       <CardContent>
         <form aria-labelledby={`${id}-heading`} aria-busy={isSubmitting} noValidate onSubmit={handleSubmit} className="space-y-4">
           <h2 id={`${id}-heading`} className="font-mono text-mono-label text-muted-foreground uppercase">
-            // Novo módulo
+            {isEditing ? '// Editar módulo' : '// Novo módulo'}
           </h2>
 
           <div className="space-y-2">
@@ -161,26 +166,30 @@ export function ModuleForm({ courseId, defaultValues, onSubmit }: ModuleFormProp
             <Button type="submit" variant="outline" size="lg" disabled={isSubmitting}>
               {isSubmitting
                 ? <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
-                : <Plus aria-hidden="true" />}
-              {isSubmitting ? 'Criando...' : 'Criar módulo'}
+                : !isEditing && <Plus aria-hidden="true" />}
+              {isSubmitting
+                ? (isEditing ? 'Salvando...' : 'Criando...')
+                : (isEditing ? 'Salvar módulo' : 'Criar módulo')}
             </Button>
           </div>
 
           <p className="break-all font-mono text-mono-label text-muted-foreground">
-            POST /modules?courseId={encodeURIComponent(String(courseId))}
+            {isEditing
+              ? `PATCH /modules/${moduleId ?? ':id'}`
+              : `POST /modules?courseId=${encodeURIComponent(String(courseId))}`}
           </p>
 
           {submissionStatus === 'success' && (
             <p role="status" className="flex items-start gap-2 text-body-sm text-success-text">
               <CircleCheck aria-hidden="true" className="size-4 shrink-0" />
-              Módulo criado com sucesso.
+              {isEditing ? 'Módulo salvo com sucesso.' : 'Módulo criado com sucesso.'}
             </p>
           )}
 
           {submissionStatus === 'error' && (
             <Alert variant="destructive">
               <CircleAlert aria-hidden="true" />
-              <AlertTitle>Não foi possível criar o módulo</AlertTitle>
+              <AlertTitle>{isEditing ? 'Não foi possível salvar o módulo' : 'Não foi possível criar o módulo'}</AlertTitle>
               <AlertDescription>Confira os dados e tente novamente.</AlertDescription>
             </Alert>
           )}
