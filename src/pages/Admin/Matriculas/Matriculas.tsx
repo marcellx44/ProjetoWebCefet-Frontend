@@ -1,5 +1,5 @@
 import { useId, useState, type SubmitEvent } from 'react'
-import { Plus } from 'lucide-react'
+import { Ban, Eye, Pencil, Plus, Trash2 } from 'lucide-react'
 import { DataTable, type ColunaDataTable } from '@/components/DataTable/DataTable'
 import { FilterBar } from '@/components/FilterBar/FilterBar'
 import { FormField } from '@/components/FormField/FormField'
@@ -11,6 +11,7 @@ import {
     Dialog, DialogBody, DialogClose, DialogContent, DialogDescription,
     DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { matriculasMock, nomesAlunosMock, nomesCursosMock } from '@/data/enrollmentsMock'
 import { cn, obterIniciais } from '@/lib/utils'
@@ -19,6 +20,16 @@ import type { Enrollment, EnrollmentStatus } from '@/types/enrollment'
 type FiltrosMatriculas = {
     courseId: number | 'all'
     status: EnrollmentStatus | 'all'
+}
+
+type AcaoMatricula = 'visualizar' | 'editar' | 'cancelar' | 'excluir'
+type StatusEditavel = Exclude<EnrollmentStatus, 'CANCELLED'>
+
+const titulosDasAcoes: Record<AcaoMatricula, string> = {
+    visualizar: 'Detalhes da matrícula',
+    editar: 'Editar matrícula',
+    cancelar: 'Cancelar matrícula',
+    excluir: 'Excluir matrícula',
 }
 
 const ITENS_POR_PAGINA = 6
@@ -110,11 +121,95 @@ export const Matriculas = () => {
     const [erros, setErros] = useState<{ aluno?: string; curso?: string }>({})
     const [mensagem, setMensagem] = useState('')
 
+    const [acao, setAcao] = useState<{ tipo: AcaoMatricula; matricula: Enrollment } | null>(null)
+    const [statusEdicao, setStatusEdicao] = useState<StatusEditavel>('ACTIVE')
+
     const matriculasFiltradas = matriculas.filter((matricula) =>
         correspondeAosFiltros(matricula, filtrosAplicados),
     )
     const totalPaginas = Math.max(1, Math.ceil(matriculasFiltradas.length / ITENS_POR_PAGINA))
-    const inicio = (paginaAtual - 1) * ITENS_POR_PAGINA
+    const paginaVisivel = Math.min(paginaAtual, totalPaginas)
+    const inicio = (paginaVisivel - 1) * ITENS_POR_PAGINA
+
+    function abrirAcao(tipo: AcaoMatricula, matricula: Enrollment) {
+        if (tipo === 'editar' && matricula.status !== 'CANCELLED') {
+            setStatusEdicao(matricula.status)
+        }
+
+        setMensagem('')
+        setAcao({ tipo, matricula })
+    }
+
+    function confirmarAcao(event: SubmitEvent<HTMLFormElement>) {
+        event.preventDefault()
+        if (!acao || acao.tipo === 'visualizar') return
+
+        const { matricula, tipo } = acao
+        const agora = new Date().toISOString()
+
+        if (tipo === 'excluir') {
+            setMatriculas((atuais) => atuais.filter(({ id }) => id !== matricula.id))
+            setMensagem('Matrícula excluída.')
+        } else {
+            const alteracoes = tipo === 'cancelar'
+                ? { status: 'CANCELLED' as const, deletedAt: agora }
+                : { status: statusEdicao, progress: Number(new FormData(event.currentTarget).get('progresso')) }
+
+            setMatriculas((atuais) => atuais.map((item) => (
+                item.id === matricula.id ? { ...item, ...alteracoes, updatedAt: agora } : item
+            )))
+            setMensagem(tipo === 'cancelar' ? 'Matrícula cancelada.' : 'Matrícula atualizada.')
+        }
+
+        setPaginaAtual(paginaVisivel)
+        setAcao(null)
+    }
+
+    const colunas: readonly ColunaDataTable<Enrollment>[] = [
+        ...colunasMatriculas,
+        {
+            id: 'acoes',
+            cabecalho: 'Ações',
+            renderizar: (matricula) => (
+                <div className="flex items-center gap-1">
+                    <Button
+                        variant="ghost" size="icon" type="button"
+                        aria-label="Visualizar matrícula" title="Visualizar matrícula"
+                        onClick={() => abrirAcao('visualizar', matricula)}
+                    >
+                        <Eye aria-hidden="true" />
+                    </Button>
+                    {matricula.status !== 'CANCELLED' && (
+                        <Button
+                            variant="ghost" size="icon" type="button"
+                            aria-label="Editar matrícula" title="Editar matrícula"
+                            onClick={() => abrirAcao('editar', matricula)}
+                        >
+                            <Pencil aria-hidden="true" />
+                        </Button>
+                    )}
+                    {matricula.status === 'ACTIVE' && (
+                        <Button
+                            variant="ghost" size="icon" type="button"
+                            aria-label="Cancelar matrícula" title="Cancelar matrícula"
+                            onClick={() => abrirAcao('cancelar', matricula)}
+                        >
+                            <Ban aria-hidden="true" />
+                        </Button>
+                    )}
+                    {matricula.status === 'CANCELLED' && (
+                        <Button
+                            variant="ghost" size="icon" type="button"
+                            aria-label="Excluir matrícula" title="Excluir matrícula"
+                            onClick={() => abrirAcao('excluir', matricula)}
+                        >
+                            <Trash2 aria-hidden="true" className="text-destructive" />
+                        </Button>
+                    )}
+                </div>
+            ),
+        },
+    ]
 
     function aplicarFiltros() {
         setFiltrosAplicados(filtros)
@@ -298,12 +393,99 @@ export const Matriculas = () => {
             </FilterBar>
 
             <DataTable
-                colunas={colunasMatriculas}
+                colunas={colunas}
                 dados={matriculasFiltradas.slice(inicio, inicio + ITENS_POR_PAGINA)}
                 obterChave={(matricula) => matricula.id}
                 mensagemVazia="Nenhuma matrícula encontrada."
-                paginacao={{ paginaAtual, totalPaginas, onMudarPagina: setPaginaAtual }}
+                paginacao={{ paginaAtual: paginaVisivel, totalPaginas, onMudarPagina: setPaginaAtual }}
             />
+
+            <Dialog open={acao !== null} onOpenChange={(aberto) => {
+                if (!aberto) setAcao(null)
+            }}>
+                {acao && (
+                    <DialogContent>
+                        <form className="flex min-h-0 flex-col" onSubmit={confirmarAcao}>
+                            <DialogHeader>
+                                <DialogTitle>{titulosDasAcoes[acao.tipo]}</DialogTitle>
+                                <DialogDescription>
+                                    {nomesAlunosMock[acao.matricula.userId] ?? `Aluno ${acao.matricula.userId}`}
+                                    {' · '}
+                                    {nomesCursosMock[acao.matricula.courseId] ?? `Curso ${acao.matricula.courseId}`}
+                                </DialogDescription>
+                            </DialogHeader>
+                            <DialogBody>
+                                {acao.tipo === 'visualizar' && (
+                                    <dl className="space-y-3 text-body-md">
+                                        <div className="flex justify-between gap-4">
+                                            <dt>Status</dt>
+                                            <dd><StatusBadge status={acao.matricula.status} /></dd>
+                                        </div>
+                                        <div className="flex justify-between gap-4">
+                                            <dt>Progresso</dt>
+                                            <dd>{acao.matricula.progress}%</dd>
+                                        </div>
+                                        <div className="flex justify-between gap-4">
+                                            <dt>Criada em</dt>
+                                            <dd>{formatarData.format(new Date(acao.matricula.createdAt))}</dd>
+                                        </div>
+                                    </dl>
+                                )}
+                                {acao.tipo === 'editar' && (
+                                    <>
+                                        <FormField id={`${filtroId}-status-edicao`} label="Status">
+                                            {(control) => (
+                                                <Select<StatusEditavel>
+                                                    value={statusEdicao}
+                                                    onValueChange={(status) => setStatusEdicao(status ?? statusEdicao)}
+                                                >
+                                                    <SelectTrigger {...control} className="h-11">
+                                                        <SelectValue>{statusEdicao}</SelectValue>
+                                                    </SelectTrigger>
+                                                    <SelectContent>
+                                                        <SelectItem value="ACTIVE">ACTIVE</SelectItem>
+                                                        <SelectItem value="COMPLETED">COMPLETED</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                            )}
+                                        </FormField>
+                                        <FormField id={`${filtroId}-progresso-edicao`} label="Progresso (%)">
+                                            {(control) => (
+                                                <Input
+                                                    {...control}
+                                                    name="progresso"
+                                                    type="number"
+                                                    required
+                                                    min={0}
+                                                    max={100}
+                                                    step={0.01}
+                                                    defaultValue={acao.matricula.progress}
+                                                />
+                                            )}
+                                        </FormField>
+                                    </>
+                                )}
+                                {acao.tipo === 'cancelar' && (
+                                    <p className="text-body-md">A matrícula passará para o status CANCELLED.</p>
+                                )}
+                                {acao.tipo === 'excluir' && (
+                                    <p className="text-body-md">A matrícula cancelada será removida da lista.</p>
+                                )}
+                            </DialogBody>
+                            <DialogFooter className="justify-end">
+                                <DialogClose render={<Button type="button" variant="outline" />}>
+                                    {acao.tipo === 'visualizar' ? 'Fechar' : 'Voltar'}
+                                </DialogClose>
+                                {acao.tipo !== 'visualizar' && (
+                                    <Button type="submit" variant={acao.tipo === 'editar' ? 'default' : 'destructive-solid'}>
+                                        {acao.tipo === 'editar' ? 'Salvar' : titulosDasAcoes[acao.tipo]}
+                                    </Button>
+                                )}
+                            </DialogFooter>
+                        </form>
+                    </DialogContent>
+                )}
+            </Dialog>
         </>
     )
 }
