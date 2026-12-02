@@ -1,5 +1,5 @@
 import { useId, useState, type SubmitEvent } from 'react'
-import { Check, CircleAlert, LoaderCircle } from 'lucide-react'
+import { Check, CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react'
 import type { CourseLessonType } from '@/components/CourseLessonItem/CourseLessonItem'
 import type { CourseModule } from '@/components/CourseModuleCard/CourseModuleCard'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -27,6 +27,8 @@ export interface LessonFormValues {
 }
 
 interface LessonFormProps {
+  mode?: 'create' | 'edit'
+  lessonId?: number | string
   modules: readonly LessonFormModule[]
   defaultValues?: Partial<LessonFormValues>
   selectedModuleId?: LessonFormModule['id'] | null
@@ -36,11 +38,13 @@ interface LessonFormProps {
 }
 
 type FieldErrors = Partial<Record<keyof LessonFormValues, string>>
+type SubmissionStatus = 'idle' | 'success' | 'error'
 
 const lessonTypes: readonly CourseLessonType[] = ['VIDEO', 'ARTICLE', 'QUIZ']
 
-export function LessonForm({ modules, defaultValues, selectedModuleId, onModuleChange, onSubmit, onCancel }: LessonFormProps) {
+export function LessonForm({ mode = 'create', lessonId, modules, defaultValues, selectedModuleId, onModuleChange, onSubmit, onCancel }: LessonFormProps) {
   const id = useId()
+  const isEditing = mode === 'edit'
   const [internalModuleId, setInternalModuleId] = useState<LessonFormModule['id'] | null>(defaultValues?.moduleId ?? null)
   const moduleId = selectedModuleId === undefined ? internalModuleId : selectedModuleId
   const [lessonType, setLessonType] = useState<CourseLessonType>(defaultValues?.type ?? 'VIDEO')
@@ -49,13 +53,13 @@ export function LessonForm({ modules, defaultValues, selectedModuleId, onModuleC
   const [order, setOrder] = useState(defaultValues?.order?.toString() ?? '')
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [submitFailed, setSubmitFailed] = useState(false)
+  const [submissionStatus, setSubmissionStatus] = useState<SubmissionStatus>('idle')
   const moduleOptions = [...modules].sort((first, second) => first.order - second.order)
   const moduleError = modules.some((module) => module.id === moduleId) ? undefined : fieldErrors.moduleId
 
   function clearFieldError(field: keyof LessonFormValues) {
     setFieldErrors((current) => ({ ...current, [field]: undefined }))
-    setSubmitFailed(false)
+    setSubmissionStatus('idle')
   }
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -75,7 +79,7 @@ export function LessonForm({ modules, defaultValues, selectedModuleId, onModuleC
     }
 
     setFieldErrors(errors)
-    setSubmitFailed(false)
+    setSubmissionStatus('idle')
 
     const firstInvalidField = Object.keys(errors)[0]
     if (firstInvalidField || !selectedModule) {
@@ -92,8 +96,9 @@ export function LessonForm({ modules, defaultValues, selectedModuleId, onModuleC
         type: lessonType,
         ...(parsedOrder === undefined ? {} : { order: parsedOrder }),
       })
+      setSubmissionStatus('success')
     } catch {
-      setSubmitFailed(true)
+      setSubmissionStatus('error')
     } finally {
       setIsSubmitting(false)
     }
@@ -103,7 +108,7 @@ export function LessonForm({ modules, defaultValues, selectedModuleId, onModuleC
     <div className="flex w-full min-w-0 flex-col gap-5">
       <Card>
         <CardContent>
-          <form aria-label="Criar aula" aria-busy={isSubmitting} noValidate onSubmit={handleSubmit} className="space-y-5">
+          <form aria-label={isEditing ? 'Editar aula' : 'Criar aula'} aria-busy={isSubmitting} noValidate onSubmit={handleSubmit} className="space-y-5">
             <div className="grid gap-5 sm:grid-cols-2">
               <div className="space-y-2">
                 <label htmlFor={`${id}-moduleId`} className="block text-label-md">Módulo</label>
@@ -141,7 +146,9 @@ export function LessonForm({ modules, defaultValues, selectedModuleId, onModuleC
                   </SelectContent>
                 </Select>
                 {modules.length === 0 && (
-                  <p id={`${id}-module-hint`} className="text-body-sm text-muted-foreground">Crie um módulo para adicionar a aula.</p>
+                  <p id={`${id}-module-hint`} className="text-body-sm text-muted-foreground">
+                    {isEditing ? 'Nenhum módulo disponível para esta aula.' : 'Crie um módulo para adicionar a aula.'}
+                  </p>
                 )}
                 {moduleError && (
                   <p id={`${id}-module-error`} className="text-body-sm text-destructive-text">{moduleError}</p>
@@ -236,7 +243,9 @@ export function LessonForm({ modules, defaultValues, selectedModuleId, onModuleC
                 aria-invalid={Boolean(fieldErrors.order)}
                 aria-describedby={`${id}-order-hint${fieldErrors.order ? ` ${id}-order-error` : ''}`}
               />
-              <p id={`${id}-order-hint`} className="text-body-sm text-muted-foreground">Posição da aula no módulo. Sem ordem informada, ela entra no final.</p>
+              <p id={`${id}-order-hint`} className="text-body-sm text-muted-foreground">
+                {isEditing ? 'Posição da aula no módulo.' : 'Posição da aula no módulo. Sem ordem informada, ela entra no final.'}
+              </p>
               {fieldErrors.order && (
                 <p id={`${id}-order-error`} className="text-body-sm text-destructive-text">{fieldErrors.order}</p>
               )}
@@ -246,7 +255,9 @@ export function LessonForm({ modules, defaultValues, selectedModuleId, onModuleC
 
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="wrap-break-word font-mono text-mono-label text-muted-foreground">
-                {'POST /lessons { moduleId, title, content, type, order }'}
+                {isEditing
+                  ? `PATCH /lessons/${lessonId ?? ':id'} { title, content, type, order }`
+                  : 'POST /lessons { moduleId, title, content, type, order }'}
               </p>
               <div className="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="ghost" size="lg" disabled={isSubmitting} onClick={onCancel}>
@@ -256,7 +267,9 @@ export function LessonForm({ modules, defaultValues, selectedModuleId, onModuleC
                   {isSubmitting
                     ? <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
                     : <Check aria-hidden="true" />}
-                  {isSubmitting ? 'Criando...' : 'Criar aula'}
+                  {isSubmitting
+                    ? (isEditing ? 'Salvando...' : 'Criando...')
+                    : (isEditing ? 'Salvar aula' : 'Criar aula')}
                 </Button>
               </div>
             </div>
@@ -264,10 +277,17 @@ export function LessonForm({ modules, defaultValues, selectedModuleId, onModuleC
         </CardContent>
       </Card>
 
-      {submitFailed && (
+      {isEditing && submissionStatus === 'success' && (
+        <p role="status" className="flex items-start gap-2 text-body-sm text-success-text">
+          <CircleCheck aria-hidden="true" className="size-4 shrink-0" />
+          Aula salva com sucesso.
+        </p>
+      )}
+
+      {submissionStatus === 'error' && (
         <Alert variant="destructive">
           <CircleAlert aria-hidden="true" />
-          <AlertTitle>Não foi possível criar a aula</AlertTitle>
+          <AlertTitle>{isEditing ? 'Não foi possível salvar a aula' : 'Não foi possível criar a aula'}</AlertTitle>
           <AlertDescription>Tente novamente em instantes.</AlertDescription>
         </Alert>
       )}
