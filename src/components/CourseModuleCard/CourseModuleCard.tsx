@@ -17,12 +17,13 @@ export interface CourseModule {
 }
 
 interface CourseModuleCardProps {
+  courseId?: number | string
   module: CourseModule
   defaultOpen?: boolean
   onAddLesson?: (module: CourseModule) => void
 }
 
-export function CourseModuleCard({ module, defaultOpen = true, onAddLesson }: CourseModuleCardProps) {
+export function CourseModuleCard({ courseId, module, defaultOpen = true, onAddLesson }: CourseModuleCardProps) {
   const lessons = [...module.lessons].sort((first, second) => first.order - second.order)
 
   return (
@@ -52,7 +53,14 @@ export function CourseModuleCard({ module, defaultOpen = true, onAddLesson }: Co
           <Separator />
           {lessons.length > 0 ? (
             <ol aria-label={`Aulas do módulo ${module.title}`}>
-              {lessons.map((lesson) => <CourseLessonItem key={lesson.id} lesson={lesson} />)}
+              {lessons.map((lesson) => (
+                <CourseLessonItem
+                  key={lesson.id}
+                  lesson={lesson}
+                  editPath={courseId === undefined ? undefined
+                    : `/instrutor/cursos/${encodeURIComponent(String(courseId))}/aulas/${encodeURIComponent(String(lesson.id))}/editar`}
+                />
+              ))}
             </ol>
           ) : (
             <p className="px-4 py-4 text-body-sm text-muted-foreground">Nenhuma aula cadastrada neste módulo.</p>
