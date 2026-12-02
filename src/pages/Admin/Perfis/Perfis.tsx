@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { EditarPerfilDialog, type EditarPerfilValues } from "@/components/EditarPerfilDialog/EditarPerfilDialog"
 import { NovoPerfilDialog, type NovoPerfilValues } from "@/components/NovoPerfilDialog/NovoPerfilDialog"
 import { PageHeader } from "@/components/PageHeader/PageHeader"
 import { Badge } from "@/components/ui/badge"
@@ -60,6 +61,7 @@ export const Perfis = () => {
     const rota = '// ' + pathname.split('/').filter(Boolean).join(' · ')
     const [perfis, setPerfis] = useState(resposta.data)
     const [novoPerfilAberto, setNovoPerfilAberto] = useState(false)
+    const [perfilEmEdicao, setPerfilEmEdicao] = useState<Profile | null>(null)
 
     function adicionarPerfil(values: NovoPerfilValues) {
         const agora = new Date().toISOString()
@@ -72,6 +74,14 @@ export const Perfis = () => {
             deletedAt: null,
         }
         setPerfis((atuais) => [...atuais, perfil])
+    }
+
+    function atualizarPerfil(profileId: number, values: EditarPerfilValues) {
+        const updatedAt = new Date().toISOString()
+        setPerfis((atuais) => atuais.map((perfil) => perfil.id === profileId
+            ? { ...perfil, ...values, updatedAt }
+            : perfil
+        ))
     }
 
     return (
@@ -121,7 +131,11 @@ export const Perfis = () => {
                             <h2 className="text-h3 text-foreground">{perfil.name}</h2>
                             <p className="text-body-sm text-muted-foreground">{perfil.description}</p>
 
-                            <Button variant="outline" className="h-9 w-full min-w-0 border-input bg-card px-4 text-label-sm">
+                            <Button
+                                variant="outline"
+                                className="h-9 w-full min-w-0 border-input bg-card px-4 text-label-sm"
+                                onClick={() => setPerfilEmEdicao(perfil)}
+                            >
                                 <KeyRound className="size-4" />
                                 Editar permissões
                             </Button>
@@ -134,6 +148,14 @@ export const Perfis = () => {
                 open={novoPerfilAberto}
                 onOpenChange={setNovoPerfilAberto}
                 onSubmit={adicionarPerfil}
+            />
+            <EditarPerfilDialog
+                open={perfilEmEdicao !== null}
+                profile={perfilEmEdicao}
+                onOpenChange={(open) => {
+                    if (!open) setPerfilEmEdicao(null)
+                }}
+                onSubmit={atualizarPerfil}
             />
         </>
     )
