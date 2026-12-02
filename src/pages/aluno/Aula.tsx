@@ -14,7 +14,6 @@ import LayoutAluno from '../../components/aluno/LayoutAluno'
 import { cursos } from '../../data/cursos'
 import { obterAulasConcluidas, salvarAulasConcluidas } from '../../data/dadosAluno'
 import { obterUsuarioAtual } from '../../data/usuarioAtual'
-import './Aula.css'
 
 type TipoAula = 'Vídeo' | 'Artigo' | 'Quiz'
 
@@ -111,9 +110,11 @@ function Aula() {
 
   if (!curso || !aulaAtual) {
     return (
-      <LayoutAluno caminho={`~/aluno/cursos/${id}/aulas/${aulaId}`} className="aula-pagina aula-pagina--erro">
-        <p>Aula não encontrada.</p>
-        <Link to="/aluno/matriculas">Voltar aos meus cursos</Link>
+      <LayoutAluno caminho={`~/aluno/cursos/${id}/aulas/${aulaId}`}>
+        <div className="p-6">
+          <p className="text-foreground">Aula não encontrada.</p>
+          <Link className="text-primary" to="/aluno/matriculas">Voltar aos meus cursos</Link>
+        </div>
       </LayoutAluno>
     )
   }
@@ -147,26 +148,26 @@ function Aula() {
   }
 
   return (
-    <LayoutAluno caminho={`~/aluno/cursos/${curso.id}/aulas/${aulaAtual.id}`} className="aula-pagina">
-      <div className="aula-layout">
-        <section className="aula-principal" aria-label="Conteúdo da aula">
-          <nav className="aula-breadcrumb" aria-label="Navegação estrutural">
-            <Link to="/aluno/matriculas">~/meus-cursos</Link>
+    <LayoutAluno caminho={`~/aluno/cursos/${curso.id}/aulas/${aulaAtual.id}`}>
+      <div className="grid min-h-[calc(100vh-46px)] grid-cols-[minmax(0,1fr)_240px] items-stretch gap-[17px] px-[22px] py-5 pr-[25px] max-[900px]:grid-cols-[minmax(0,1fr)_230px] max-[900px]:gap-3 max-[900px]:px-4 max-[680px]:grid-cols-1 max-[680px]:px-[14px] max-[680px]:pb-6 max-[680px]:pt-[18px]">
+        <section className="min-w-0" aria-label="Conteúdo da aula">
+          <nav className="mb-[13px] flex min-w-0 items-center gap-2 font-mono text-[9px] text-[#64748b] max-[420px]:gap-[5px] max-[420px]:text-[8px]" aria-label="Navegação estrutural">
+            <Link className="truncate text-inherit no-underline hover:text-primary" to="/aluno/matriculas">~/meus-cursos</Link>
             <span>/</span>
-            <Link to={`/aluno/cursos/${curso.id}/aulas/${todasAulas[0].id}`}>
+            <Link className="truncate text-inherit no-underline hover:text-primary" to={`/aluno/cursos/${curso.id}/aulas/${todasAulas[0].id}`}>
               {curso.nome.toLowerCase().replaceAll(' ', '-')}
             </Link>
             <span>/</span>
-            <strong>aula-{String(aulaAtual.id).padStart(2, '0')}</strong>
+            <strong className="whitespace-nowrap font-medium text-primary">aula-{String(aulaAtual.id).padStart(2, '0')}</strong>
           </nav>
 
-          <div className="aula-player" aria-label={`Player da aula ${aulaAtual.titulo}`}>
-            <span className="aula-player__legenda">
+          <div className="relative aspect-video w-full overflow-hidden rounded-md bg-[#0d2a42]" aria-label={`Player da aula ${aulaAtual.titulo}`}>
+            <span className="pointer-events-none absolute left-[15px] top-4 z-[1] max-w-[calc(100%-30px)] truncate font-mono text-[8px] text-chart-3">
               type: {aulaAtual.tipo.toUpperCase()} · content: https://.../query-builder.mp4
             </span>
             {aulaAtual.tipo === 'Vídeo' && urlEmbed ? (
               videoIniciado ? (
-                <iframe
+                <iframe className="block size-full border-0"
                   src={`${urlEmbed}&autoplay=1`}
                   title={`Vídeo: ${aulaAtual.titulo}`}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -174,34 +175,34 @@ function Aula() {
                   allowFullScreen
                 />
               ) : (
-                <div className="aula-player__capa">
+                <div className="absolute inset-0 grid place-items-center bg-[#0d2a42]">
                   <button
-                    className="aula-player__play"
+                    className="grid size-[50px] cursor-pointer place-items-center rounded-full bg-[#ffb000] text-[#0d2a42] transition hover:scale-[1.06] hover:bg-[#ffc12e] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-white [&_svg]:size-[21px] [&_svg]:fill-current [&_svg]:stroke-[1.5]"
                     type="button"
                     aria-label={`Reproduzir ${aulaAtual.titulo}`}
                     onClick={() => setVideoIniciado(true)}
                   >
                     <Play aria-hidden="true" />
                   </button>
-                  <div className="aula-player__linha"><span /></div>
+                  <div className="absolute bottom-[15px] left-[15px] right-[15px] h-[3px] rounded-full bg-white/20"><span className="block h-full w-[31%] rounded-[inherit] bg-[#ffb000]" /></div>
                 </div>
               )
             ) : (
-              <div className="aula-player__indisponivel">
+              <div className="flex h-full flex-col items-center justify-center gap-2.5 text-xs text-chart-3 [&_svg]:size-[34px]">
                 <FileText aria-hidden="true" />
                 <span>{aulaAtual.tipo === 'Quiz' ? 'Quiz da aula' : 'Conteúdo em texto'}</span>
               </div>
             )}
           </div>
 
-          <div className="aula-info">
+          <div className="mt-[15px] flex items-center justify-between gap-[14px] max-[900px]:items-start max-[900px]:flex-col max-[680px]:gap-3">
             <div>
-              <h1>{aulaAtual.id}. {aulaAtual.titulo}</h1>
-              <p>{moduloAtual?.titulo} · {aulaAtual.tipo}</p>
+              <h1 className="m-0 text-base font-semibold leading-[1.35] text-foreground">{aulaAtual.id}. {aulaAtual.titulo}</h1>
+              <p className="mb-0 mt-[3px] text-[9px] text-[#64748b]">{moduloAtual?.titulo} · {aulaAtual.tipo}</p>
             </div>
-            <div className="aula-acoes">
+            <div className="flex shrink-0 gap-1.5 max-[680px]:w-full max-[420px]:flex-col max-[420px]:items-stretch">
               <button
-                className={`aula-botao aula-botao--concluir${estaConcluida ? ' is-complete' : ''}`}
+                className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] border px-3 text-[9px] text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#589edb] max-[680px]:flex-1 max-[680px]:px-2 max-[420px]:flex-auto ${estaConcluida ? 'border-[#b9e6c8] bg-[#f0fbf4] text-success' : 'border-[#cbd5e1] bg-white'}`}
                 type="button"
                 onClick={marcarConcluida}
               >
@@ -209,7 +210,7 @@ function Aula() {
                 {estaConcluida ? 'Concluída' : 'Marcar como concluída'}
               </button>
               <button
-                className="aula-botao aula-botao--proxima"
+                className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] border border-[#19377f] bg-[#19377f] px-3 text-[9px] text-white hover:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#589edb] disabled:cursor-not-allowed disabled:opacity-50 max-[680px]:flex-1 max-[680px]:px-2 max-[420px]:flex-auto"
                 type="button"
                 disabled={!proximaAula}
                 onClick={() => proximaAula && irParaAula(proximaAula)}
@@ -220,39 +221,39 @@ function Aula() {
             </div>
           </div>
 
-          <p className="aula-endpoint">PATCH /progress/:id &#123; completed: true &#125; · a matrícula precisa estar ativa</p>
+          <p className="mb-0 mt-4 font-mono text-[8px] text-[#64748b]">PATCH /progress/:id &#123; completed: true &#125; · a matrícula precisa estar ativa</p>
         </section>
 
-        <aside className="aula-painel" aria-label="Conteúdo do curso">
-          <header className="aula-painel__resumo">
-            <strong>{curso.nome}</strong>
-            <div className="aula-painel__progresso-info">
-              <div className="aula-painel__progresso"><span style={{ width: `${progresso}%` }} /></div>
+        <aside className="flex min-h-[calc(100vh-86px)] min-w-0 flex-col overflow-hidden rounded-md border border-border bg-white max-[680px]:min-h-0" aria-label="Conteúdo do curso">
+          <header className="border-b border-border px-[11px] pb-3 pt-[13px]">
+            <strong className="block truncate text-[10px] font-medium text-foreground">{curso.nome}</strong>
+            <div className="mt-[11px] flex items-center gap-2 font-mono text-[8px] text-[#64748b]">
+              <div className="h-[5px] flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-[inherit] bg-chart-2" style={{ width: `${progresso}%` }} /></div>
               <span>{progresso}%</span>
             </div>
           </header>
 
-          <div className="aula-painel__conteudo">
+          <div className="pb-2.5">
             {modulos.map((modulo) => {
               const aberto = modulosAbertos.includes(modulo.id)
 
               return (
-                <section className="aula-modulo" key={modulo.id}>
+                <section key={modulo.id}>
                   <button
-                    className="aula-modulo__cabecalho"
+                    className="flex min-h-[47px] w-full cursor-pointer items-center gap-[9px] border-0 border-b border-border bg-white px-[11px] py-[7px] text-left text-inherit focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#589edb]"
                     type="button"
                     aria-expanded={aberto}
                     onClick={() => alternarModulo(modulo.id)}
                   >
-                    <span className="aula-modulo__numero">{String(modulo.id).padStart(2, '0')}</span>
-                    <span className="aula-modulo__nome">
-                      <strong>{modulo.titulo}</strong>
-                      <small>Ativo</small>
+                    <span className="grid size-[23px] shrink-0 place-items-center rounded bg-secondary font-mono text-[9px] text-primary">{String(modulo.id).padStart(2, '0')}</span>
+                    <span className="grid min-w-0 flex-1 gap-0.5">
+                      <strong className="truncate text-[10px] font-medium text-foreground">{modulo.titulo}</strong>
+                      <small className="font-mono text-[8px] text-[#64748b]">Ativo</small>
                     </span>
-                    <ChevronDown className={aberto ? 'is-open' : ''} aria-hidden="true" />
+                    <ChevronDown className={`size-[13px] text-[#64748b] transition-transform ${aberto ? 'rotate-180' : ''}`} aria-hidden="true" />
                   </button>
                   {aberto && (
-                    <div className="aula-modulo__aulas">
+                    <div className="grid">
                       {modulo.aulas.map((aula) => {
                         const ativa = aula.id === aulaAtual.id
                         const concluida = concluidas.includes(aula.id)
@@ -260,18 +261,18 @@ function Aula() {
 
                         return (
                           <button
-                            className={`aula-item${ativa ? ' is-active' : ''}`}
+                            className={`flex min-h-10 w-full cursor-pointer items-center gap-2 border-0 px-[9px] py-1.5 text-left text-inherit hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#589edb] ${ativa ? 'bg-[#edf4ff]' : 'bg-white'}`}
                             type="button"
                             key={aula.id}
                             aria-current={ativa ? 'page' : undefined}
                             onClick={() => irParaAula(aula)}
                           >
-                            <span className={`aula-item__status${concluida ? ' is-complete' : ''}`}>
+                            <span className={`grid size-5 shrink-0 place-items-center rounded-full [&_svg]:size-3 ${concluida ? 'bg-[#00a65a] text-white' : ativa ? 'bg-[#19377f] text-white' : 'bg-muted text-[#64748b]'}`}>
                               {concluida ? <CheckCircle2 aria-hidden="true" /> : ativa ? <Play aria-hidden="true" /> : <Circle aria-hidden="true" />}
                             </span>
-                            <span className="aula-item__texto">
-                              <strong>{aula.id}. {aula.titulo}</strong>
-                              <small><IconeTipo aria-hidden="true" />{aula.tipo}</small>
+                            <span className="grid min-w-0 gap-0.5">
+                              <strong className={`truncate text-[9px] ${ativa ? 'font-medium text-foreground' : 'font-normal text-[#526783]'}`}>{aula.id}. {aula.titulo}</strong>
+                              <small className="flex items-center gap-1 text-[8px] text-[#64748b] [&_svg]:size-[10px]"><IconeTipo aria-hidden="true" />{aula.tipo}</small>
                             </span>
                           </button>
                         )
