@@ -15,13 +15,13 @@ export const AppLayout = () => {
   const handles = useMatches().map((match) => match.handle as AppLayoutHandle | undefined)
   const isAuthPage = handles.some((handle) => handle?.layout === 'auth')
   const routeHandle = handles.findLast((handle) => handle?.perfil)
-  const perfilDaRota: Perfil = location.pathname.startsWith('/aluno/')
+  const perfilDaRota: Perfil = location.pathname === '/aluno' || location.pathname.startsWith('/aluno/')
     ? 'aluno'
-    : location.pathname.startsWith('/instrutor/')
+    : location.pathname.startsWith('/instrutor')
       ? 'instrutor'
       : 'admin'
   const perfil = routeHandle?.perfil ?? perfilDaRota
-  const nome = routeHandle?.nome ?? (perfil === 'instrutor' ? 'Rafael Lima' : 'Maria Silva')
+  const nome = routeHandle?.nome ?? (perfil === 'instrutor' ? 'Rafael Lima' : perfil === 'aluno' ? 'João Santos' : 'Maria Silva')
   const cargo = perfil === 'admin' ? 'Admin' : nomeDoPerfil[perfil]
 
   if (isAuthPage) return <Outlet />

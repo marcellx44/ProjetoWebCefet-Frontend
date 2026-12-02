@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from 'react-router'
+import { createBrowserRouter } from 'react-router'
 
 import { Landing } from './pages/Landing/Landing.tsx'
 import { NotFound } from './pages/NotFound/NotFound.tsx'
@@ -13,6 +13,7 @@ import { Login } from './pages/Login/Login.tsx'
 import { Register } from './pages/Register/Register.tsx'
 import { ForgotPassword } from './pages/ForgotPassword/ForgotPassword.tsx'
 import { ResetPassword } from './pages/ResetPassword/ResetPassword.tsx'
+import { Perfil, PerfilAluno, PerfilInstrutor } from './pages/Perfil/Perfil.tsx'
 
 import { MeusCursos } from './pages/Instrutor/MeusCursos/MeusCursos.tsx'
 import { Painel } from './pages/Instrutor/Painel/Painel.tsx'
@@ -45,7 +46,7 @@ export const router = createBrowserRouter([
         element: <InstructorCoursesProvider />,
         handle: { perfil: 'instrutor', nome: 'Rafael Lima' },
         children: [
-          { index: true, element: <Navigate to="painel" replace /> },
+          { index: true, element: <PerfilInstrutor /> },
           { path: 'painel', element: <Painel /> },
           { path: 'cursos', element: <MeusCursos /> },
           { path: 'progresso', element: <Progresso /> },
@@ -80,6 +81,15 @@ export const router = createBrowserRouter([
         path: '/reset-password',
         element: <ResetPassword />,
         handle: { layout: 'auth' }
+      },
+      {
+        path: '/perfil',
+        element: <Perfil />,
+      },
+      {
+        path: '/aluno',
+        element: <PerfilAluno />,
+        handle: { perfil: 'aluno', nome: 'João Santos' },
       },
       {
         path: '/admin',
