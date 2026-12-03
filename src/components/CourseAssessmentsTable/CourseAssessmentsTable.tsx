@@ -1,4 +1,6 @@
 import { useId } from 'react'
+import { Link } from 'react-router'
+import { Eye } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import {
   Table,
@@ -35,13 +37,14 @@ export function CourseAssessmentsTable({ courseId, assessments, selectedAssessme
             <TableHead>Módulo</TableHead>
             <TableHead>Nota mínima</TableHead>
             <TableHead>Máx. tentativas</TableHead>
+            <TableHead>Ações</TableHead>
           </TableRow>
         </TableHeader>
 
         <TableBody>
           {assessments.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={5}>
+              <TableCell colSpan={6}>
                 <p className="py-6 text-center text-body-md text-muted-foreground">
                   Nenhuma avaliação cadastrada neste curso.
                 </p>
@@ -86,6 +89,15 @@ export function CourseAssessmentsTable({ courseId, assessments, selectedAssessme
                 <TableCell>{assessment.type === 'FINAL' ? '—' : assessment.moduleId ?? '—'}</TableCell>
                 <TableCell>{assessment.minScoreToPass}</TableCell>
                 <TableCell>{assessment.maxAttempts}</TableCell>
+                <TableCell>
+                  <Link
+                    to={`/instrutor/cursos/${encodeURIComponent(String(courseId))}/avaliacoes/${encodeURIComponent(String(assessment.id))}/tentativas`}
+                    aria-label={`Ver tentativas de ${assessment.title}`}
+                    className="grid size-7 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                  >
+                    <Eye aria-hidden="true" className="size-4" />
+                  </Link>
+                </TableCell>
               </TableRow>
             )
           })}
