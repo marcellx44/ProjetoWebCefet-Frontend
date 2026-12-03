@@ -1,5 +1,6 @@
 import { useId, useState, type SubmitEvent } from 'react'
 import { Ban, Eye, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ConfirmarAcaoMatriculaDialog } from '@/components/ConfirmarAcaoMatriculaDialog/ConfirmarAcaoMatriculaDialog'
 import { DataTable, type ColunaDataTable } from '@/components/DataTable/DataTable'
 import { FilterBar } from '@/components/FilterBar/FilterBar'
 import { FormField } from '@/components/FormField/FormField'
@@ -131,6 +132,10 @@ export const Matriculas = () => {
     const paginaVisivel = Math.min(paginaAtual, totalPaginas)
     const inicio = (paginaVisivel - 1) * ITENS_POR_PAGINA
 
+    const confirmacao = acao?.tipo === 'cancelar' || acao?.tipo === 'excluir' ? acao : null
+    const alunoDaAcao = acao ? nomesAlunosMock[acao.matricula.userId] ?? `Aluno ${acao.matricula.userId}` : ''
+    const cursoDaAcao = acao ? nomesCursosMock[acao.matricula.courseId] ?? `Curso ${acao.matricula.courseId}` : ''
+
     function abrirAcao(tipo: AcaoMatricula, matricula: Enrollment) {
         if (tipo === 'editar' && matricula.status !== 'CANCELLED') {
             setStatusEdicao(matricula.status)
@@ -140,8 +145,14 @@ export const Matriculas = () => {
         setAcao({ tipo, matricula })
     }
 
-    function confirmarAcao(event: SubmitEvent<HTMLFormElement>) {
+    function salvarEdicao(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (acao?.tipo === 'editar') {
+            executarAcao(Number(new FormData(event.currentTarget).get('progresso')))
+        }
+    }
+
+    function executarAcao(progress?: number) {
         if (!acao || acao.tipo === 'visualizar') return
 
         const { matricula, tipo } = acao
@@ -153,7 +164,7 @@ export const Matriculas = () => {
         } else {
             const alteracoes = tipo === 'cancelar'
                 ? { status: 'CANCELLED' as const, deletedAt: agora }
-                : { status: statusEdicao, progress: Number(new FormData(event.currentTarget).get('progresso')) }
+                : { status: statusEdicao, progress: progress ?? matricula.progress }
 
             setMatriculas((atuais) => atuais.map((item) => (
                 item.id === matricula.id ? { ...item, ...alteracoes, updatedAt: agora } : item
@@ -400,18 +411,28 @@ export const Matriculas = () => {
                 paginacao={{ paginaAtual: paginaVisivel, totalPaginas, onMudarPagina: setPaginaAtual }}
             />
 
-            <Dialog open={acao !== null} onOpenChange={(aberto) => {
+            {confirmacao && (
+                <ConfirmarAcaoMatriculaDialog
+                    titulo={`${titulosDasAcoes[confirmacao.tipo]} de ${alunoDaAcao}?`}
+                    descricao={confirmacao.tipo === 'cancelar'
+                        ? `O aluno perde o acesso às aulas de “${cursoDaAcao}”.`
+                        : 'A matrícula cancelada será removida da lista.'}
+                    rotuloConfirmacao={titulosDasAcoes[confirmacao.tipo]}
+                    onVoltar={() => setAcao(null)}
+                    onConfirmar={() => executarAcao()}
+                />
+            )}
+
+            <Dialog open={acao !== null && !confirmacao} onOpenChange={(aberto) => {
                 if (!aberto) setAcao(null)
             }}>
-                {acao && (
+                {acao && !confirmacao && (
                     <DialogContent>
-                        <form className="flex min-h-0 flex-col" onSubmit={confirmarAcao}>
+                        <form className="flex min-h-0 flex-col" onSubmit={salvarEdicao}>
                             <DialogHeader>
                                 <DialogTitle>{titulosDasAcoes[acao.tipo]}</DialogTitle>
                                 <DialogDescription>
-                                    {nomesAlunosMock[acao.matricula.userId] ?? `Aluno ${acao.matricula.userId}`}
-                                    {' · '}
-                                    {nomesCursosMock[acao.matricula.courseId] ?? `Curso ${acao.matricula.courseId}`}
+                                    {alunoDaAcao} · {cursoDaAcao}
                                 </DialogDescription>
                             </DialogHeader>
                             <DialogBody>
@@ -465,20 +486,14 @@ export const Matriculas = () => {
                                         </FormField>
                                     </>
                                 )}
-                                {acao.tipo === 'cancelar' && (
-                                    <p className="text-body-md">A matrícula passará para o status CANCELLED.</p>
-                                )}
-                                {acao.tipo === 'excluir' && (
-                                    <p className="text-body-md">A matrícula cancelada será removida da lista.</p>
-                                )}
                             </DialogBody>
                             <DialogFooter className="justify-end">
                                 <DialogClose render={<Button type="button" variant="outline" />}>
                                     {acao.tipo === 'visualizar' ? 'Fechar' : 'Voltar'}
                                 </DialogClose>
-                                {acao.tipo !== 'visualizar' && (
-                                    <Button type="submit" variant={acao.tipo === 'editar' ? 'default' : 'destructive-solid'}>
-                                        {acao.tipo === 'editar' ? 'Salvar' : titulosDasAcoes[acao.tipo]}
+                                {acao.tipo === 'editar' && (
+                                    <Button type="submit">
+                                        Salvar
                                     </Button>
                                 )}
                             </DialogFooter>
