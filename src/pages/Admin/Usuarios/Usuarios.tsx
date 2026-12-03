@@ -1,19 +1,20 @@
 import { useState } from "react"
 import { useLocation } from "react-router"
 import { CircleAlert, Plus } from "lucide-react"
+import { EditarUsuarioDialog, type EditarUsuarioError, type EditarUsuarioValues } from "@/components/EditarUsuarioDialog/EditarUsuarioDialog"
 import { NovoUsuarioDialog } from "@/components/NovoUsuarioDialog/NovoUsuarioDialog"
 import { PageHeader } from "@/components/PageHeader/PageHeader"
 import { UserFilters, type UserFilterValues } from "@/components/UserFilters/UserFilters"
 import { UsersTable } from "@/components/UsersTable/UsersTable"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import type { PaginatedUsers } from "@/types/user"
+import type { PaginatedUsers, User, UserProfile } from "@/types/user"
 
 //mock
-const perfis = [
-    { id: 1, name: 'Administrator' },
-    { id: 2, name: 'Instructor' },
-    { id: 3, name: 'Student' },
+const perfis: UserProfile[] = [
+    { id: 1, name: 'Administrator', role: 'ADMIN' },
+    { id: 2, name: 'Instructor', role: 'INSTRUCTOR' },
+    { id: 3, name: 'Student', role: 'STUDENT' },
 ]
 
 const resposta: PaginatedUsers = {
@@ -37,17 +38,47 @@ function montarConsulta({ status, profileId }: UserFilterValues) {
     return `GET /users?${params.toString()}`
 }
 
+function adminsAtivos(usuarios: readonly User[]) {
+    return usuarios.filter((usuario) => usuario.profile.role === 'ADMIN' && usuario.status === 'ACTIVE').length
+}
+
 export const Usuarios = () => {
     const { pathname } = useLocation()
     const rota = '// ' + pathname.split('/').filter(Boolean).join(' · ')
     const [filtros, setFiltros] = useState<UserFilterValues>({ status: 'ACTIVE', profileId: 'all' })
+    const [usuarios, setUsuarios] = useState(resposta.data)
+    const [usuarioEmEdicao, setUsuarioEmEdicao] = useState<User | null>(null)
+    const [edicaoAberta, setEdicaoAberta] = useState(false)
     const [modalAberto, setModalAberto] = useState(false)
     const [mensagem, setMensagem] = useState('')
 
-    const usuarios = resposta.data.filter((usuario) =>
+    const usuariosFiltrados = usuarios.filter((usuario) =>
         (filtros.status === 'all' || usuario.status === filtros.status) &&
         (filtros.profileId === 'all' || usuario.profile.id === filtros.profileId)
     )
+
+    function abrirEdicao(usuario: User) {
+        setUsuarioEmEdicao(usuario)
+        setEdicaoAberta(true)
+    }
+
+    function salvarEdicao(usuario: User, { payload, status }: EditarUsuarioValues): EditarUsuarioError | void {
+        if (usuarios.some((item) => item.id !== usuario.id && item.email === payload.email)) return 'email-em-uso'
+
+        const atualizado: User = {
+            ...usuario,
+            name: payload.name ?? usuario.name,
+            email: payload.email ?? usuario.email,
+            profile: perfis.find((perfil) => perfil.id === payload.profileId) ?? usuario.profile,
+            status: status ?? usuario.status,
+            updatedAt: new Date().toISOString(),
+        }
+        const novaLista = usuarios.map((item) => item.id === usuario.id ? atualizado : item)
+        if (adminsAtivos(novaLista) === 0) return 'ultimo-admin'
+
+        setUsuarios(novaLista)
+        setEdicaoAberta(false)
+    }
 
     return (
         <>
@@ -69,7 +100,7 @@ export const Usuarios = () => {
 
             <p className="font-mono text-mono-sm text-muted-foreground">{montarConsulta(filtros)}</p>
 
-            <UsersTable users={usuarios} />
+            <UsersTable users={usuariosFiltrados} onEdit={abrirEdicao} />
 
             <Alert>
                 <CircleAlert aria-hidden="true" />
@@ -87,6 +118,14 @@ export const Usuarios = () => {
                     setMensagem('O cadastro de usuários ainda não está disponível. Nenhum usuário foi salvo.')
                     setModalAberto(false)
                 }}
+            />
+
+            <EditarUsuarioDialog
+                open={edicaoAberta}
+                onOpenChange={setEdicaoAberta}
+                usuario={usuarioEmEdicao}
+                perfis={perfis}
+                onSubmit={salvarEdicao}
             />
         </>
     )

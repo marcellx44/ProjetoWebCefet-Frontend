@@ -4,14 +4,11 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
-
-interface ResetPasswordDetails {
-  token: string
-  newPassword: string
-}
+import { getAuthErrorMessage } from '@/lib/authError'
+import type { ResetPasswordPayload } from '@/types/auth'
 
 interface ResetPasswordFormProps {
-  onSubmit?: (details: ResetPasswordDetails) => void | Promise<void>
+  onSubmit?: (details: ResetPasswordPayload) => void | Promise<void>
 }
 
 export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
@@ -19,7 +16,7 @@ export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [error, setError] = useState('Token inválido ou expirado.')
+  const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -30,7 +27,13 @@ export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
     setMessage('')
 
     if (!onSubmit) {
-      setError('Token inválido ou expirado.')
+      setError('A redefinição de senha ainda não está disponível.')
+      return
+    }
+
+    const token = searchParams.get('token')
+    if (!token) {
+      setError('Token inválido. Solicite um novo link de redefinição.')
       return
     }
 
@@ -38,12 +41,12 @@ export function ResetPasswordForm({ onSubmit }: ResetPasswordFormProps) {
     setIsSubmitting(true)
     try {
       await onSubmit({
-        token: searchParams.get('token') ?? '',
+        token,
         newPassword: String(data.get('newPassword')),
       })
       setMessage('Senha redefinida com sucesso. Você já pode entrar na plataforma.')
-    } catch {
-      setError('Token inválido ou expirado.')
+    } catch (error) {
+      setError(getAuthErrorMessage(error, 'Não foi possível redefinir a senha. Tente novamente.'))
     } finally {
       setIsSubmitting(false)
     }

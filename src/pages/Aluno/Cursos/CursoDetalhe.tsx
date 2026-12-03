@@ -1,8 +1,8 @@
 import { Link, useParams } from 'react-router'
 import { AlertCircle, ChevronDown, ChevronRight } from 'lucide-react'
-import LayoutAluno from '../../components/aluno/LayoutAluno'
-import { Separator } from '../../components/ui/separator'
-import { cursos } from '../../data/cursos'
+import LayoutAluno from '../../../components/AlunoComponents/LayoutAluno'
+import { Separator } from '../../../components/ui/separator'
+import { cursos } from '../../../data/cursos'
 
 function CursoDetalhe() {
   const { id } = useParams()

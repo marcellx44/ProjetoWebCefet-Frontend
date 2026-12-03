@@ -3,6 +3,7 @@ import { AppSidebar } from '@/components/Sidebar/AppSidebar'
 import { Header } from '@/components/Header/Header'
 import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
 import { nomeDoPerfil, type Perfil } from '@/components/Sidebar/sidebarItems'
+import { getAuthSession } from '@/lib/authSession'
 
 interface AppLayoutHandle {
   layout?: 'auth'
@@ -20,8 +21,16 @@ export const AppLayout = () => {
     : location.pathname.startsWith('/instrutor')
       ? 'instrutor'
       : 'admin'
-  const perfil = routeHandle?.perfil ?? perfilDaRota
-  const nome = routeHandle?.nome ?? (perfil === 'instrutor' ? 'Rafael Lima' : perfil === 'aluno' ? 'João Santos' : 'Maria Silva')
+  const session = getAuthSession()
+  const perfilAutenticado = session ? {
+    ADMIN: 'admin',
+    INSTRUCTOR: 'instrutor',
+    STUDENT: 'aluno',
+  }[session.user.profile.role] as Perfil : undefined
+  const perfil = routeHandle?.perfil
+    ?? (location.pathname === '/perfil' ? perfilAutenticado : undefined)
+    ?? perfilDaRota
+  const nome = session?.user.name ?? routeHandle?.nome ?? 'Visitante'
   const cargo = perfil === 'admin' ? 'Admin' : nomeDoPerfil[perfil]
 
   if (isAuthPage) return <Outlet />

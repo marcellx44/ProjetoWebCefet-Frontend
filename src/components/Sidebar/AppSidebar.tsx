@@ -12,7 +12,10 @@ import {
 } from "@/components/ui/sidebar"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { LogOut } from "lucide-react"
-import { NavLink, useLocation } from "react-router"
+import { useState } from 'react'
+import { NavLink, useLocation, useNavigate } from "react-router"
+import { authService } from '@/services/authService'
+import { clearAuthSession, getAuthSession } from '@/lib/authSession'
 import logo from '@/assets/Logo.png'
 import { menuPorPerfil, nomeDoPerfil, type Perfil } from "./sidebarItems"
 
@@ -28,7 +31,29 @@ function obterIniciais(nome: string) {
 
 export const AppSidebar = ({ perfil, nome }: AppSidebarProps) => {
   const grupos = menuPorPerfil[perfil]
+  const navigate = useNavigate()
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
   const { pathname } = useLocation()
+  const courseId = pathname.match(/^\/instrutor\/cursos\/([^/]+)\//)?.[1]
+  const isCourseAssessments = /^\/instrutor\/cursos\/[^/]+\/avaliacoes\/?$/.test(pathname)
+
+  async function handleLogout() {
+    if (isLoggingOut) return
+    setIsLoggingOut(true)
+    let logoutWarning = ''
+
+    try {
+      const session = getAuthSession()
+      if (session) {
+        await authService.logout({ refreshToken: session.tokens.refreshToken }, session.tokens.accessToken)
+      }
+    } catch {
+      logoutWarning = 'Você saiu neste navegador, mas não foi possível revogar o token no servidor.'
+    } finally {
+      clearAuthSession()
+      navigate('/login', { replace: true, state: { logoutWarning } })
+    }
+  }
 
   return (
     <Sidebar collapsible="icon" className="px-4 py-6 bg-sidebar group-data-[collapsible=icon]:px-2">
@@ -47,21 +72,31 @@ export const AppSidebar = ({ perfil, nome }: AppSidebarProps) => {
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {grupo.itens.map((item) => (
-                  <SidebarMenuItem key={item.id}>
-                    <SidebarMenuButton
-                      render={<NavLink to={item.url} />}
-                      isActive={pathname === item.url || (
-                        item.url === '/aluno/matriculas' && pathname.startsWith('/aluno/cursos/')
-                      )}
-                      tooltip={item.nome}
-                      className="h-10 gap-3 px-3 text-body-md text-chart-3 [&_svg]:size-5 hover:[&_svg]:text-highlight data-active:[&_svg]:text-highlight group-data-[collapsible=icon]:p-1.5!"
-                    >
-                      <item.icone />
-                      <span>{item.nome}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
+                {grupo.itens.map((item) => {
+                  const url = item.url === '/instrutor/avaliacoes' && courseId
+                    ? `/instrutor/cursos/${courseId}/avaliacoes`
+                    : item.url
+
+                  return (
+                    <SidebarMenuItem key={item.id}>
+                      <SidebarMenuButton
+                        render={<NavLink to={url} end />}
+                        isActive={pathname === url || (
+                          item.url === '/aluno/matriculas' && pathname.startsWith('/aluno/cursos/')
+                        ) || (
+                          item.url === '/instrutor/cursos' && pathname.startsWith('/instrutor/cursos/') && !isCourseAssessments
+                        ) || (
+                          item.url === '/admin/cursos' && pathname.startsWith('/admin/cursos/')
+                        )}
+                        tooltip={item.nome}
+                        className="h-10 gap-3 px-3 text-body-md text-chart-3 [&_svg]:size-5 hover:[&_svg]:text-highlight data-active:[&_svg]:text-highlight group-data-[collapsible=icon]:p-1.5!"
+                      >
+                        <item.icone />
+                        <span>{item.nome}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )
+                })}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
@@ -80,7 +115,9 @@ export const AppSidebar = ({ perfil, nome }: AppSidebarProps) => {
         </div>
         <button
           type="button"
-          aria-label="Sair"
+          aria-label={isLoggingOut ? 'Saindo...' : 'Sair'}
+          onClick={handleLogout}
+          disabled={isLoggingOut}
           className="cursor-pointer text-chart-3 hover:text-highlight group-data-[collapsible=icon]:hidden"
         >
           <LogOut className="size-5" />

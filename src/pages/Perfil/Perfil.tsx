@@ -3,6 +3,8 @@ import { Check, LockKeyhole } from 'lucide-react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Navigate } from 'react-router'
+import { getAuthSession } from '@/lib/authSession'
 
 export interface DadosPerfil {
   id: number
@@ -17,19 +19,16 @@ function iniciais(nome: string) {
 }
 
 export function Perfil() {
-  return <ConteudoPerfil usuario={{ id: 1, name: 'Maria Silva', email: 'maria.silva@cefet.br', roleName: 'Administrador' }} />
-}
+  const user = getAuthSession()?.user
+  if (!user) return <Navigate to="/login" replace />
 
+  const roleName = {
+    ADMIN: 'Administrador',
+    INSTRUCTOR: 'Instrutor',
+    STUDENT: 'Aluno',
+  }[user.profile.role]
 
-//log do daniel mota: Tirar essas funções de perfil quando autorização for feita
-// a estrura de /perfil vai usar o usuario auntenticado e nao uma rota de cargo pra testar
-//isso foi feito apenas para facilitar a desenvolvimento da tela
-export function PerfilAluno() {
-  return <ConteudoPerfil usuario={{ id: 2, name: 'João Santos', email: 'joao.santos@cefet.br', roleName: 'Aluno' }} />
-}
-
-export function PerfilInstrutor() {
-  return <ConteudoPerfil usuario={{ id: 3, name: 'Rafael Lima', email: 'rafael.lima@cefet.br', roleName: 'Instrutor' }} />
+  return <ConteudoPerfil usuario={{ id: user.id, name: user.name, email: user.email, roleName }} />
 }
 
 export function ConteudoPerfil({ usuario }: { usuario: DadosPerfil }) {

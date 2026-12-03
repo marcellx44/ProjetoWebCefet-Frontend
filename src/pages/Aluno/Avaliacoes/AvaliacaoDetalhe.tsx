@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { AlertCircle, Check, ChevronRight } from 'lucide-react'
 import { Link, useParams } from 'react-router'
-import LayoutAluno from '../../components/aluno/LayoutAluno'
-import { Separator } from '../../components/ui/separator'
-import { obterAvaliacoesDoUsuario, type TentativaAvaliacao } from '../../data/avaliacoes'
-import { obterUsuarioAtual } from '../../data/usuarioAtual'
+import LayoutAluno from '../../../components/AlunoComponents/LayoutAluno'
+import { Separator } from '../../../components/ui/separator'
+import { obterAvaliacoesDoUsuario, type TentativaAvaliacao } from '../../../data/avaliacoes'
+import { obterUsuarioAtual } from '../../../data/usuarioAtual'
 
 function AvaliacaoDetalhe() {
   const { id } = useParams()

@@ -16,6 +16,7 @@ const badgeVariants = cva(
         outline:
           "border-border text-muted-foreground [a]:hover:bg-muted [a]:hover:text-foreground",
         success: "bg-success-subtle text-success-text",
+        warning: "bg-highlight-subtle text-highlight-text",
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",

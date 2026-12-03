@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
+import { getYoutubeVideoId } from '@/lib/youtube'
 
 export type LessonFormModule = Pick<CourseModule, 'id' | 'title' | 'order'>
 
@@ -74,6 +75,9 @@ export function LessonForm({ mode = 'create', lessonId, modules, defaultValues, 
     if (!lessonTypes.includes(lessonType)) errors.type = 'Selecione um tipo válido.'
     if (!title.trim()) errors.title = 'O título é obrigatório.'
     if (!content.trim()) errors.content = 'O conteúdo é obrigatório.'
+    else if (lessonType === 'VIDEO' && !getYoutubeVideoId(content)) {
+      errors.content = 'Informe uma URL válida do YouTube (watch, youtu.be ou embed).'
+    }
     if (parsedOrder !== undefined && (!Number.isSafeInteger(parsedOrder) || parsedOrder < 1)) {
       errors.order = 'Informe um número inteiro maior que zero.'
     }
@@ -207,11 +211,14 @@ export function LessonForm({ mode = 'create', lessonId, modules, defaultValues, 
             </div>
 
             <div className="space-y-2">
-              <label htmlFor={`${id}-content`} className="block text-label-md">Conteúdo</label>
+              <label htmlFor={`${id}-content`} className="block text-label-md">
+                {lessonType === 'VIDEO' ? 'URL do vídeo no YouTube' : 'Conteúdo'}
+              </label>
               <Textarea
                 id={`${id}-content`}
                 name="content"
                 value={content}
+                placeholder={lessonType === 'VIDEO' ? 'https://www.youtube.com/watch?v=…' : undefined}
                 onChange={(event) => {
                   setContent(event.target.value)
                   clearFieldError('content')
@@ -221,6 +228,11 @@ export function LessonForm({ mode = 'create', lessonId, modules, defaultValues, 
                 aria-invalid={Boolean(fieldErrors.content)}
                 aria-describedby={fieldErrors.content ? `${id}-content-error` : undefined}
               />
+              {lessonType === 'VIDEO' && (
+                <p className="text-body-sm text-muted-foreground">
+                  Aceita links youtube.com/watch, youtu.be e youtube.com/embed.
+                </p>
+              )}
               {fieldErrors.content && (
                 <p id={`${id}-content-error`} className="text-body-sm text-destructive-text">{fieldErrors.content}</p>
               )}

@@ -1,7 +1,8 @@
-import { createBrowserRouter } from 'react-router'
+import { createBrowserRouter, Navigate } from 'react-router'
 
 import { Landing } from './pages/Landing/Landing.tsx'
 import { NotFound } from './pages/NotFound/NotFound.tsx'
+import { Forbidden } from './pages/Forbidden/Forbidden.tsx'
 import { AppLayout } from './layouts/AppLayout.tsx'
 
 import { Perfis } from './pages/Admin/Perfis/Perfis.tsx'
@@ -13,7 +14,7 @@ import { Login } from './pages/Login/Login.tsx'
 import { Register } from './pages/Register/Register.tsx'
 import { ForgotPassword } from './pages/ForgotPassword/ForgotPassword.tsx'
 import { ResetPassword } from './pages/ResetPassword/ResetPassword.tsx'
-import { Perfil, PerfilAluno, PerfilInstrutor } from './pages/Perfil/Perfil.tsx'
+import { Perfil } from './pages/Perfil/Perfil.tsx'
 
 import { MeusCursos } from './pages/Instrutor/MeusCursos/MeusCursos.tsx'
 import { Painel } from './pages/Instrutor/Painel/Painel.tsx'
@@ -21,21 +22,27 @@ import { CriarCurso } from './pages/Instrutor/CriarCurso/CriarCurso.tsx'
 import { EditarCurso } from './pages/Instrutor/EditarCurso/EditarCurso.tsx'
 import { NovaAula } from './pages/Instrutor/NovaAula/NovaAula.tsx'
 import { EditarAula } from './pages/Instrutor/EditarAula/EditarAula.tsx'
+import { AvaliacoesCurso } from './pages/Instrutor/AvaliacoesCurso/AvaliacoesCurso.tsx'
 import { Progresso } from './pages/Instrutor/Progresso/Progresso.tsx'
+import { Alunos } from './pages/Instrutor/Alunos/Alunos.tsx'
+import { AvaliacoesInstrutor } from './pages/Instrutor/Avaliacoes/Avaliacoes.tsx'
+import { Tentativas } from './pages/Instrutor/Tentativas/Tentativas.tsx'
+import { CursosAdmin } from './pages/Admin/Cursos/Cursos.tsx'
+import { VisualizarAula } from './pages/Instrutor/VisualizarAula/VisualizarAula.tsx'
 
 import {
   InstructorCourseProvider,
   InstructorCoursesProvider,
 } from './components/InstructorCourseProvider/InstructorCourseProvider.tsx'
 
-import Inicio from './pages/aluno/Inicio.tsx'
-import Catalogo from './pages/aluno/Catalogo.tsx'
-import CursoDetalhe from './pages/aluno/CursoDetalhe.tsx'
-import Matriculas from './pages/aluno/Matriculas.tsx'
-import Aula from './pages/aluno/Aula.tsx'
-import Avaliacoes from './pages/aluno/Avaliacoes.tsx'
-import AvaliacaoDetalhe from './pages/aluno/AvaliacaoDetalhe.tsx'
-import Certificados from './pages/aluno/Certificados.tsx'
+import Inicio from './pages/Aluno/Inicio/Inicio.tsx'
+import Catalogo from './pages/Aluno/Cursos/Catalogo.tsx'
+import CursoDetalhe from './pages/Aluno/Cursos/CursoDetalhe.tsx'
+import Matriculas from './pages/Aluno/Matriculas/Matriculas.tsx'
+import Aula from './pages/Aluno/Aula/Aula.tsx'
+import Avaliacoes from './pages/Aluno/Avaliacoes/Avaliacoes.tsx'
+import AvaliacaoDetalhe from './pages/Aluno/Avaliacoes/AvaliacaoDetalhe.tsx'
+import Certificados from './pages/Aluno/Certificados/Certificados.tsx'
 
 export const router = createBrowserRouter([
   {
@@ -46,18 +53,23 @@ export const router = createBrowserRouter([
         element: <InstructorCoursesProvider />,
         handle: { perfil: 'instrutor', nome: 'Rafael Lima' },
         children: [
-          { index: true, element: <PerfilInstrutor /> },
+          { index: true, element: <Navigate to="painel" replace /> },
           { path: 'painel', element: <Painel /> },
           { path: 'cursos', element: <MeusCursos /> },
           { path: 'progresso', element: <Progresso /> },
+          { path: 'alunos', element: <Alunos /> },
+          { path: 'avaliacoes', element: <AvaliacoesInstrutor /> },
+          { path: 'cursos/:courseId/avaliacoes/:assessmentId/tentativas', element: <Tentativas /> },
           { path: 'cursos/novo', element: <CriarCurso /> },
           {
             path: 'cursos/:id',
             element: <InstructorCourseProvider />,
             children: [
               { path: 'editar', element: <EditarCurso /> },
+              { path: 'aulas/:aulaId', element: <VisualizarAula /> },
               { path: 'aulas/nova', element: <NovaAula /> },
               { path: 'aulas/:aulaId/editar', element: <EditarAula /> },
+              { path: 'avaliacoes', element: <AvaliacoesCurso /> },
             ],
           },
         ],
@@ -88,12 +100,28 @@ export const router = createBrowserRouter([
       },
       {
         path: '/aluno',
-        element: <PerfilAluno />,
-        handle: { perfil: 'aluno', nome: 'João Santos' },
+        element: <Navigate to="/aluno/inicio" replace />,
       },
       {
         path: '/admin',
         element: <AdminPainel />,
+      },
+      {
+        path: '/admin/cursos',
+        element: <InstructorCoursesProvider />,
+        children: [
+          { index: true, element: <CursosAdmin /> },
+          {
+            path: ':id',
+            element: <InstructorCourseProvider />,
+            children: [
+              { path: 'editar', element: <EditarCurso basePath="/admin/cursos" /> },
+              { path: 'aulas/:aulaId', element: <VisualizarAula basePath="/admin/cursos" /> },
+              { path: 'aulas/nova', element: <NovaAula basePath="/admin/cursos" /> },
+              { path: 'aulas/:aulaId/editar', element: <EditarAula basePath="/admin/cursos" /> },
+            ],
+          },
+        ],
       },
       {
         path: '/admin/perfis',
@@ -148,6 +176,10 @@ export const router = createBrowserRouter([
   {
     path: '/',
     element: <Landing />,
+  },
+  {
+    path: '/403',
+    element: <Forbidden />,
   },
   {
     path: '*',

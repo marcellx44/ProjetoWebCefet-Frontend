@@ -13,12 +13,12 @@ import {
 } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 
-export function EditarAula() {
+export function EditarAula({ basePath = '/instrutor/cursos' }: { basePath?: string }) {
   const { course, updateLesson, updateModule } = useOutletContext<InstructorCourseContext>()
   const { aulaId } = useParams<{ aulaId: string }>()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
-  const editorPath = `/instrutor/cursos/${encodeURIComponent(String(course.id))}/editar`
+  const editorPath = `${basePath}/${encodeURIComponent(String(course.id))}/editar`
   const lessonModule = course.modules.find((module) => module.lessons.some((lesson) => String(lesson.id) === aulaId))
   const lesson = lessonModule?.lessons.find((item) => String(item.id) === aulaId)
 

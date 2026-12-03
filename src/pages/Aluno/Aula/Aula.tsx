@@ -10,10 +10,11 @@ import {
   Play,
   Video,
 } from 'lucide-react'
-import LayoutAluno from '../../components/aluno/LayoutAluno'
-import { cursos } from '../../data/cursos'
-import { obterAulasConcluidas, salvarAulasConcluidas } from '../../data/dadosAluno'
-import { obterUsuarioAtual } from '../../data/usuarioAtual'
+import LayoutAluno from '../../../components/AlunoComponents/LayoutAluno'
+import { cursos } from '../../../data/cursos'
+import { obterAulasConcluidas, salvarAulasConcluidas } from '../../../data/dadosAluno'
+import { obterUsuarioAtual } from '../../../data/usuarioAtual'
+import { getYoutubeEmbedUrl } from '../../../lib/youtube'
 
 type TipoAula = 'Vídeo' | 'Artigo' | 'Quiz'
 
@@ -21,39 +22,13 @@ type AulaItem = {
   id: number
   titulo: string
   tipo: TipoAula
+  content?: string
 }
 
 type ModuloAulas = {
   id: number
   titulo: string
   aulas: AulaItem[]
-}
-
-//Comentario Mota: Botei essa pedrada aqui mas vai conectar com o backend depois
-const videoExemplo = 'https://www.youtube.com/watch?v=3n3itDDgmQQ'
-
-function obterUrlEmbedYoutube(link: string) {
-  try {
-    const url = new URL(link)
-    const host = url.hostname.replace(/^www\./, '').replace(/^m\./, '')
-    let videoId = ''
-
-    if (host === 'youtu.be') {
-      videoId = url.pathname.split('/').filter(Boolean)[0] ?? ''
-    } else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
-      videoId = url.searchParams.get('v') ?? ''
-      if (!videoId) {
-        videoId = url.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/)?.[1] ?? ''
-      }
-    }
-
-    if (!/^[\w-]{11}$/.test(videoId)) return null
-
-    const parametros = new URLSearchParams({ controls: '1', rel: '0' })
-    return `https://www.youtube-nocookie.com/embed/${videoId}?${parametros}`
-  } catch {
-    return null
-  }
 }
 
 function criarModulos(cursoId: number, nomes: string[]): ModuloAulas[] {
@@ -101,8 +76,7 @@ function Aula() {
     ? obterAulasConcluidas(usuario.id, curso.id)
     : [])
   const [modulosAbertos, setModulosAbertos] = useState([1, 2])
-  const [videoIniciado, setVideoIniciado] = useState(false)
-  const urlEmbed = obterUrlEmbedYoutube(videoExemplo)
+  const urlEmbed = getYoutubeEmbedUrl(aulaAtual?.content ?? '')
 
   useEffect(() => {
     if (curso) setConcluidas(obterAulasConcluidas(usuario.id, curso.id))
@@ -162,31 +136,20 @@ function Aula() {
           </nav>
 
           <div className="relative aspect-video w-full overflow-hidden rounded-md bg-[#0d2a42]" aria-label={`Player da aula ${aulaAtual.titulo}`}>
-            <span className="pointer-events-none absolute left-[15px] top-4 z-[1] max-w-[calc(100%-30px)] truncate font-mono text-[8px] text-chart-3">
-              type: {aulaAtual.tipo.toUpperCase()} · content: https://.../query-builder.mp4
-            </span>
             {aulaAtual.tipo === 'Vídeo' && urlEmbed ? (
-              videoIniciado ? (
-                <iframe className="block size-full border-0"
-                  src={`${urlEmbed}&autoplay=1`}
-                  title={`Vídeo: ${aulaAtual.titulo}`}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  allowFullScreen
-                />
-              ) : (
-                <div className="absolute inset-0 grid place-items-center bg-[#0d2a42]">
-                  <button
-                    className="grid size-[50px] cursor-pointer place-items-center rounded-full bg-[#ffb000] text-[#0d2a42] transition hover:scale-[1.06] hover:bg-[#ffc12e] focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-white [&_svg]:size-[21px] [&_svg]:fill-current [&_svg]:stroke-[1.5]"
-                    type="button"
-                    aria-label={`Reproduzir ${aulaAtual.titulo}`}
-                    onClick={() => setVideoIniciado(true)}
-                  >
-                    <Play aria-hidden="true" />
-                  </button>
-                  <div className="absolute bottom-[15px] left-[15px] right-[15px] h-[3px] rounded-full bg-white/20"><span className="block h-full w-[31%] rounded-[inherit] bg-[#ffb000]" /></div>
-                </div>
-              )
+              <iframe className="block size-full border-0"
+                src={urlEmbed}
+                title={`Vídeo: ${aulaAtual.titulo}`}
+                loading="lazy"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            ) : aulaAtual.tipo === 'Vídeo' ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2 px-5 text-center text-xs text-chart-3">
+                <Video aria-hidden="true" className="size-[34px]" />
+                <span>Esta aula ainda não tem uma URL válida do YouTube cadastrada.</span>
+              </div>
             ) : (
               <div className="flex h-full flex-col items-center justify-center gap-2.5 text-xs text-chart-3 [&_svg]:size-[34px]">
                 <FileText aria-hidden="true" />

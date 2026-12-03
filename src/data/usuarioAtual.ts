@@ -1,3 +1,7 @@
+import { getAuthSession } from '@/lib/authSession'
+import { obterIniciais } from '@/lib/utils'
+import type { AuthUser } from '@/types/auth'
+
 export type Usuario = {
   id: number
   nome: string
@@ -5,16 +9,17 @@ export type Usuario = {
   funcao: string
 }
 
-const usuariosDemo: Usuario[] = [
-  { id: 42, nome: 'Ana Souza', iniciais: 'AS', funcao: 'Aluna' },
-]
+export function mapUsuarioAtual(user: AuthUser): Usuario {
+  const funcoes = { ADMIN: 'Administrador', INSTRUCTOR: 'Instrutor', STUDENT: 'Aluno' }
+  return {
+    id: user.id,
+    nome: user.name,
+    iniciais: obterIniciais(user.name),
+    funcao: funcoes[user.profile.role],
+  }
+}
 
 export function obterUsuarioAtual(): Usuario {
-  if (typeof window !== 'undefined') {
-    const usuarioId = Number(window.sessionStorage.getItem('cursoscefet:usuario-id'))
-    const usuarioDaSessao = usuariosDemo.find((usuario) => usuario.id === usuarioId)
-    if (usuarioDaSessao) return usuarioDaSessao
-  }
-
-  return usuariosDemo[0]
+  const session = getAuthSession()
+  return session ? mapUsuarioAtual(session.user) : { id: 0, nome: 'Visitante', iniciais: 'V', funcao: 'Visitante' }
 }
