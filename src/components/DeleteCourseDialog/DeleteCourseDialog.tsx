@@ -4,16 +4,19 @@ import { AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 
 interface DeleteCourseDialogProps {
-  courseId: number | string
-  courseTitle: string
+  course: { id: number | string; title: string }
   open: boolean
   onOpenChange: (open: boolean) => void
   onDelete: () => void | Promise<void>
 }
 
-interface DeleteError extends Error {
+interface DeleteError {
+  message?: string
   status?: number
-  response?: { status?: number }
+  response?: {
+    status?: number
+    data?: { message?: string | string[] }
+  }
 }
 
 interface DeleteFailure {
@@ -21,7 +24,7 @@ interface DeleteFailure {
   message: string
 }
 
-export function DeleteCourseDialog({ courseId, courseTitle, open, onOpenChange, onDelete }: DeleteCourseDialogProps) {
+export function DeleteCourseDialog({ course, open, onOpenChange, onDelete }: DeleteCourseDialogProps) {
   const [error, setError] = useState<DeleteFailure | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
 
@@ -38,15 +41,20 @@ export function DeleteCourseDialog({ courseId, courseTitle, open, onOpenChange, 
       await onDelete()
       onOpenChange(false)
     } catch (caughtError) {
-      const deleteError = caughtError as DeleteError
+      const deleteError = (caughtError ?? {}) as DeleteError
       const status = deleteError.status ?? deleteError.response?.status
+      const responseMessage = deleteError.response?.data?.message
+      const message = Array.isArray(responseMessage) ? responseMessage.join(', ') : responseMessage
 
       if (status === 409) {
-        setError({ status, message: 'Não é possível excluir um curso com matrículas ativas' })
+        setError({
+          status,
+          message: message || 'Não é possível excluir um curso com matrículas ativas',
+        })
       } else {
         setError({
           status,
-          message: deleteError.message || 'Não foi possível excluir o curso. Tente novamente.',
+          message: message || deleteError.message || 'Não foi possível excluir o curso. Tente novamente.',
         })
       }
     } finally {
@@ -62,10 +70,10 @@ export function DeleteCourseDialog({ courseId, courseTitle, open, onOpenChange, 
           <Dialog.Popup className="w-full max-w-[384px] overflow-hidden rounded-xl border border-border bg-card shadow-lg">
             <div className="space-y-2 px-5 pb-4 pt-5">
               <p className="font-mono text-mono-label text-destructive">
-                DELETE /courses/{courseId}
+                DELETE /courses/{course.id}
               </p>
               <Dialog.Title className="text-h4 text-foreground">
-                Excluir &quot;{courseTitle}&quot;?
+                Excluir &quot;{course.title}&quot;?
               </Dialog.Title>
               <Dialog.Description className="text-body-sm text-muted-foreground">
                 Os módulos e aulas do curso também serão removidos.
@@ -104,7 +112,9 @@ export function DeleteCourseDialog({ courseId, courseTitle, open, onOpenChange, 
               <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
               <div className="space-y-0.5">
                 <p className="text-label-sm">
-                  {error.status ? `${error.status} ${error.status === 409 ? 'Conflict' : 'Error'}` : 'Erro ao excluir'}
+                  {error.status
+                    ? `${error.status} ${error.status === 409 ? 'Conflict' : 'Error'}`
+                    : 'Erro ao excluir'}
                 </p>
                 <p className="text-body-sm">{error.message}</p>
               </div>
