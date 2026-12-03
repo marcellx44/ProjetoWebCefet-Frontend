@@ -19,7 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import type { UpdateUserPayload, User, UserProfile, UserStatus } from '@/types/user'
 
-export type EditarUsuarioError = 'email-em-uso' | 'ultimo-admin' | 'falha-no-envio'
+export type EditarUsuarioError = 'email-em-uso' | 'ultimo-admin' | 'proprio-usuario' | 'falha-no-envio'
 
 export interface EditarUsuarioValues {
   payload: UpdateUserPayload
@@ -52,6 +52,10 @@ const mensagensDeErro: Record<EditarUsuarioError, { titulo: string; descricao: s
   'ultimo-admin': {
     titulo: '409 · último administrador ativo',
     descricao: 'A plataforma precisa de pelo menos um administrador ativo.',
+  },
+  'proprio-usuario': {
+    titulo: '403 · este é o seu usuário',
+    descricao: 'Você não pode inativar a própria conta.',
   },
   'falha-no-envio': {
     titulo: 'Não foi possível salvar as alterações',
