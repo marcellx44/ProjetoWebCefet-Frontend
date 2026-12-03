@@ -36,7 +36,6 @@ interface InstructorCoursesContext {
   setCourses: Dispatch<SetStateAction<readonly InstructorCourse[]>>
 }
 
-// Estado compartilhado de exemplo até a integração com os serviços da API.
 const initialCourses: readonly InstructorCourse[] = [
   {
     id: 1,
