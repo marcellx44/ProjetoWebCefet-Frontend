@@ -172,6 +172,17 @@ export const menuAdmin = [
                 url: "/admin/certificados",
             }
         ]
+    },
+    {
+        titulo: 'CONTA',
+        itens: [
+            {
+                id: 9,
+                nome: "Perfil",
+                icone: User,
+                url: "/perfil",
+            }
+        ]
     }
 ]
 
