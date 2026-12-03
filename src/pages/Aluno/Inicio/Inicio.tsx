@@ -1,6 +1,6 @@
 import { Award, CircleCheck, GraduationCap, Play } from 'lucide-react'
-import LayoutAluno from '../../components/aluno/LayoutAluno'
-import ResumoCard from '../../components/aluno/ResumoCard'
+import LayoutAluno from '../../components/AlunoComponents/LayoutAluno'
+import ResumoCard from '../../components/AlunoComponents/ResumoCard'
 import { Button } from '../../components/ui/button'
 import { Separator } from '../../components/ui/separator'
 import { cursos } from '../../data/cursos'

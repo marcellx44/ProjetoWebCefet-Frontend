@@ -5,11 +5,11 @@ import {
   ChevronRight,
   Filter,
 } from 'lucide-react'
-import LayoutAluno from '../../components/aluno/LayoutAluno'
-import { cursos } from '../../data/cursos'
-import { Button } from '../../components/ui/button'
-import { Separator } from '../../components/ui/separator'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select'
+import LayoutAluno from '../../../components/AlunoComponents/LayoutAluno'
+import { cursos } from '../../../data/cursos'
+import { Button } from '../../../components/ui/button'
+import { Separator } from '../../../components/ui/separator'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../../components/ui/select'
 
 const categorias = ['Backend', 'Frontend', 'DevOps', 'Banco de Dados', 'Games']
 const niveis = ['Iniciante', 'Intermediário', 'Avançado']

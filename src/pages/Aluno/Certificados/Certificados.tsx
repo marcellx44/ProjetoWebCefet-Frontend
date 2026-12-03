@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Award, Check, Copy, Eye, KeyRound, X } from 'lucide-react'
-import LayoutAluno from '../../components/aluno/LayoutAluno'
-import { Separator } from '../../components/ui/separator'
-import { cursos } from '../../data/cursos'
-import { obterCertificadosDoUsuario } from '../../data/dadosAluno'
-import { obterUsuarioAtual } from '../../data/usuarioAtual'
+import LayoutAluno from '../../../components/AlunoComponents/LayoutAluno'
+import { Separator } from '../../../components/ui/separator'
+import { cursos } from '../../../data/cursos'
+import { obterCertificadosDoUsuario } from '../../../data/dadosAluno'
+import { obterUsuarioAtual } from '../../../data/usuarioAtual'
 
 function Certificados() {
   const [copiado, setCopiado] = useState(false)

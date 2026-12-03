@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import LayoutAluno from '../../components/aluno/LayoutAluno'
-import { Separator } from '../../components/ui/separator'
-import { cursos } from '../../data/cursos'
-import { obterMatriculasDoUsuario, type StatusMatricula } from '../../data/dadosAluno'
-import { obterUsuarioAtual } from '../../data/usuarioAtual'
+import LayoutAluno from '../../../components/AlunoComponents/LayoutAluno'
+import { Separator } from '../../../components/ui/separator'
+import { cursos } from '../../../data/cursos'
+import { obterMatriculasDoUsuario, type StatusMatricula } from '../../../data/dadosAluno'
+import { obterUsuarioAtual } from '../../../data/usuarioAtual'
 
 const abas: { label: string; status: StatusMatricula }[] = [
   { label: 'Ativas', status: 'ACTIVE' },

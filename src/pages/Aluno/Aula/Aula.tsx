@@ -10,10 +10,10 @@ import {
   Play,
   Video,
 } from 'lucide-react'
-import LayoutAluno from '../../components/aluno/LayoutAluno'
-import { cursos } from '../../data/cursos'
-import { obterAulasConcluidas, salvarAulasConcluidas } from '../../data/dadosAluno'
-import { obterUsuarioAtual } from '../../data/usuarioAtual'
+import LayoutAluno from '../../../components/AlunoComponents/LayoutAluno'
+import { cursos } from '../../../data/cursos'
+import { obterAulasConcluidas, salvarAulasConcluidas } from '../../../data/dadosAluno'
+import { obterUsuarioAtual } from '../../../data/usuarioAtual'
 
 type TipoAula = 'Vídeo' | 'Artigo' | 'Quiz'
 

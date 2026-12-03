@@ -31,14 +31,14 @@ import {
   InstructorCoursesProvider,
 } from './components/InstructorCourseProvider/InstructorCourseProvider.tsx'
 
-import Inicio from './pages/aluno/Inicio.tsx'
-import Catalogo from './pages/aluno/Catalogo.tsx'
-import CursoDetalhe from './pages/aluno/CursoDetalhe.tsx'
-import Matriculas from './pages/aluno/Matriculas.tsx'
-import Aula from './pages/aluno/Aula.tsx'
-import Avaliacoes from './pages/aluno/Avaliacoes.tsx'
-import AvaliacaoDetalhe from './pages/aluno/AvaliacaoDetalhe.tsx'
-import Certificados from './pages/aluno/Certificados.tsx'
+import Inicio from './pages/Aluno/Inicio/Inicio.tsx'
+import Catalogo from './pages/Aluno/Cursos/Catalogo.tsx'
+import CursoDetalhe from './pages/Aluno/Cursos/CursoDetalhe.tsx'
+import Matriculas from './pages/Aluno/Matriculas/Matriculas.tsx'
+import Aula from './pages/Aluno/Aula/Aula.tsx'
+import Avaliacoes from './pages/Aluno/Avaliacoes/Avaliacoes.tsx'
+import AvaliacaoDetalhe from './pages/Aluno/Avaliacoes/AvaliacaoDetalhe.tsx'
+import Certificados from './pages/Aluno/Certificados/Certificados.tsx'
 
 export const router = createBrowserRouter([
   {

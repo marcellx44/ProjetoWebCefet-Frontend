@@ -1,10 +1,10 @@
 import { Link } from 'react-router'
 import { Eye } from 'lucide-react'
-import LayoutAluno from '../../components/aluno/LayoutAluno'
-import { Separator } from '../../components/ui/separator'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../components/ui/table'
-import { obterAvaliacoesDoUsuario } from '../../data/avaliacoes'
-import { obterUsuarioAtual } from '../../data/usuarioAtual'
+import LayoutAluno from '../../../components/AlunoComponents/LayoutAluno'
+import { Separator } from '../../../components/ui/separator'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../components/ui/table'
+import { obterAvaliacoesDoUsuario } from '../../../data/avaliacoes'
+import { obterUsuarioAtual } from '../../../data/usuarioAtual'
 
 function Avaliacoes() {
   const usuario = obterUsuarioAtual()
