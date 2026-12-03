@@ -1,18 +1,43 @@
 import { useId, useState, type SubmitEvent } from 'react'
-import { ArrowLeft, CheckCircle2, Mail } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, LoaderCircle, Mail } from 'lucide-react'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
+import { getAuthErrorMessage } from '@/lib/authError'
+import type { AuthMessageResponse, ForgotPasswordPayload } from '@/types/auth'
 
-export function ForgotPasswordForm() {
+interface ForgotPasswordFormProps {
+  onSubmit?: (payload: ForgotPasswordPayload) => AuthMessageResponse | Promise<AuthMessageResponse>
+}
+
+export function ForgotPasswordForm({ onSubmit }: ForgotPasswordFormProps) {
   const id = useId()
   const navigate = useNavigate()
-  const [requestReceived, setRequestReceived] = useState(true)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    setRequestReceived(true)
+    if (isSubmitting) return
+    setMessage('')
+    setError('')
+    if (!onSubmit) {
+      setError('A recuperação de senha ainda não está disponível.')
+      return
+    }
+
+    const data = new FormData(event.currentTarget)
+    setIsSubmitting(true)
+    try {
+      const response = await onSubmit({ email: String(data.get('email')).trim() })
+      setMessage(response.message)
+    } catch (error) {
+      setError(getAuthErrorMessage(error, 'Não foi possível solicitar a recuperação de senha. Tente novamente.'))
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -25,7 +50,7 @@ export function ForgotPasswordForm() {
         </p>
       </header>
 
-      <form className="mt-5 space-y-4" aria-labelledby={`${id}-title`} onSubmit={handleSubmit}>
+      <form className="mt-5 space-y-4" aria-labelledby={`${id}-title`} aria-busy={isSubmitting} onSubmit={handleSubmit}>
         <div className="flex flex-col gap-1.5">
           <label htmlFor={`${id}-email`} className="text-label-md">E-mail</label>
           <Input
@@ -34,25 +59,26 @@ export function ForgotPasswordForm() {
             type="email"
             className="h-9 border-ring bg-card px-3 py-2 text-body-md focus-visible:ring-1 focus-visible:ring-ring"
             autoComplete="email"
-            defaultValue="ana.souza@email.com"
             placeholder="seu@email.com"
             required
-            onChange={() => setRequestReceived(false)}
+            disabled={isSubmitting}
+            onChange={() => { setMessage(''); setError('') }}
           />
         </div>
 
-        <Button type="submit" className="h-9 w-full rounded-md text-label-md">
-          <Mail aria-hidden="true" />
-          Enviar link
+        <Button type="submit" className="h-9 w-full rounded-md text-label-md" disabled={isSubmitting}>
+          {isSubmitting ? <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" /> : <Mail aria-hidden="true" />}
+          {isSubmitting ? 'Enviando...' : 'Enviar link'}
         </Button>
 
-        {requestReceived && (
+        {error && <p role="alert" className="text-body-sm text-destructive-text">{error}</p>}
+        {message && (
           <div role="status" className="flex gap-2.5 rounded-lg bg-success-subtle px-3.5 py-3 text-success-text">
             <CheckCircle2 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             <div>
               <p className="text-label-md">Solicitação recebida</p>
               <p className="mt-0.5 text-body-sm">
-                Se o e-mail estiver cadastrado, você receberá as instruções para redefinir a senha.
+                {message}
               </p>
             </div>
           </div>
