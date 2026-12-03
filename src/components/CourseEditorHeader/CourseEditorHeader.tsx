@@ -15,10 +15,11 @@ import { Button } from '@/components/ui/button'
 interface CourseEditorHeaderProps {
   course: Pick<InstructorCourseContext['course'], 'id' | 'title' | 'category' | 'level' | 'status'>
   onSave: () => void
+  basePath?: string
 }
 
-export function CourseEditorHeader({ course, onSave }: CourseEditorHeaderProps) {
-  const editorPath = `/instrutor/cursos/${encodeURIComponent(String(course.id))}/editar`
+export function CourseEditorHeader({ course, onSave, basePath = '/instrutor/cursos' }: CourseEditorHeaderProps) {
+  const editorPath = `${basePath}/${encodeURIComponent(String(course.id))}/editar`
   const statusLabel = course.status === 'PUBLISHED' ? 'publicado' : 'rascunho'
 
   return (
@@ -26,7 +27,7 @@ export function CourseEditorHeader({ course, onSave }: CourseEditorHeaderProps) 
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
-            <BreadcrumbLink render={<Link to="/instrutor/cursos" />}>Meus cursos</BreadcrumbLink>
+            <BreadcrumbLink render={<Link to={basePath} />}>Meus cursos</BreadcrumbLink>
           </BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem>

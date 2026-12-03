@@ -11,20 +11,22 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 interface EditarCursoProps {
   initialTab?: 'modules' | 'reviews'
+  basePath?: string
 }
 
-export function EditarCurso({ initialTab = 'modules' }: EditarCursoProps) {
+export function EditarCurso({ initialTab = 'modules', basePath = '/instrutor/cursos' }: EditarCursoProps) {
   const { course, updateAssessment } = useOutletContext<InstructorCourseContext>()
   const navigate = useNavigate()
   const [message, setMessage] = useState('')
   const [activeTab, setActiveTab] = useState<string>(initialTab)
 
-  const coursePath = `/instrutor/cursos/${encodeURIComponent(String(course.id))}`
+  const coursePath = `${basePath}/${encodeURIComponent(String(course.id))}`
 
   return (
     <div className="flex min-w-0 flex-col gap-5 pb-8">
       <CourseEditorHeader
         course={course}
+        basePath={basePath}
         onSave={() => setMessage('Ainda não é possível salvar alterações neste curso. Nenhuma alteração foi salva.')}
       />
 
@@ -64,6 +66,7 @@ export function EditarCurso({ initialTab = 'modules' }: EditarCursoProps) {
                 <CourseModules
                   courseId={course.id}
                   modules={course.modules}
+                  basePath={basePath}
                   onAddModule={() => navigate(`${coursePath}/aulas/nova#novo-modulo`)}
                   onAddLesson={(module) => navigate(`${coursePath}/aulas/nova?moduleId=${encodeURIComponent(String(module.id))}`)}
                 />

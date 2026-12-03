@@ -14,7 +14,7 @@ import {
   updateModule as updateCourseModule,
 } from './courseModules'
 
-interface InstructorCourse extends CourseCardData {
+export interface InstructorCourse extends CourseCardData {
   level: CourseLevel
   isCategoryActive: boolean
   isInstructorActive: boolean
@@ -31,7 +31,7 @@ export interface InstructorCourseContext {
   updateAssessment: (assessmentId: Assessment['id'], values: AssessmentFormValues) => void
 }
 
-interface InstructorCoursesContext {
+export interface InstructorCoursesContext {
   courses: readonly InstructorCourse[]
   setCourses: Dispatch<SetStateAction<readonly InstructorCourse[]>>
 }

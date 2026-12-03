@@ -85,6 +85,8 @@ export const AppSidebar = ({ perfil, nome }: AppSidebarProps) => {
                           item.url === '/aluno/matriculas' && pathname.startsWith('/aluno/cursos/')
                         ) || (
                           item.url === '/instrutor/cursos' && pathname.startsWith('/instrutor/cursos/') && !isCourseAssessments
+                        ) || (
+                          item.url === '/admin/cursos' && pathname.startsWith('/admin/cursos/')
                         )}
                         tooltip={item.nome}
                         className="h-10 gap-3 px-3 text-body-md text-chart-3 [&_svg]:size-5 hover:[&_svg]:text-highlight data-active:[&_svg]:text-highlight group-data-[collapsible=icon]:p-1.5!"
