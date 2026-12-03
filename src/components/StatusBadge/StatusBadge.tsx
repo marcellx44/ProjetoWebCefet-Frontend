@@ -1,9 +1,10 @@
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 import type { EnrollmentStatus } from "@/types/enrollment"
+import type { Certificate } from "@/types/certificate"
 import type { ProfileRole, ProfileStatus } from "@/types/profile"
 
-export type ValorStatusBadge = ProfileStatus | ProfileRole | EnrollmentStatus
+export type ValorStatusBadge = ProfileStatus | ProfileRole | EnrollmentStatus | Certificate["status"]
 
 interface StatusBadgeProps {
     status: ValorStatusBadge
@@ -19,6 +20,8 @@ const estilosPorStatus: Record<ValorStatusBadge, EstiloStatusBadge> = {
     ACTIVE: { variante: "success", classePonto: "bg-current" },
     INACTIVE: { variante: "destructive", classePonto: "bg-current" },
     CANCELLED: { variante: "destructive", classePonto: "bg-current" },
+    VALID: { variante: "success", classePonto: "bg-current" },
+    REVOKED: { variante: "destructive", classePonto: "bg-current" },
     COMPLETED: { variante: "secondary" },
     ADMIN: { variante: "default", classePonto: "bg-highlight" },
     INSTRUCTOR: { variante: "secondary" },
