@@ -59,7 +59,7 @@ const initialCourses: readonly InstructorCourse[] = [
         order: 1,
         status: 'ACTIVE',
         lessons: [
-          { id: 1, title: 'O que é o NestJS', content: 'https://videos.exemplo.com/nestjs/introducao.mp4', order: 1, type: 'VIDEO' },
+          { id: 1, title: 'O que é o NestJS', content: '', order: 1, type: 'VIDEO' },
           { id: 2, title: 'Módulos e providers', content: 'Introdução aos módulos e providers do NestJS.', order: 2, type: 'ARTICLE' },
         ],
       },
@@ -69,8 +69,8 @@ const initialCourses: readonly InstructorCourse[] = [
         order: 2,
         status: 'ACTIVE',
         lessons: [
-          { id: 3, title: 'Migrations e seeds', content: 'https://videos.exemplo.com/nestjs/migrations.mp4', order: 3, type: 'VIDEO' },
-          { id: 4, title: 'Query builder', content: 'https://videos.exemplo.com/nestjs/query-builder.mp4', order: 4, type: 'VIDEO' },
+          { id: 3, title: 'Migrations e seeds', content: '', order: 3, type: 'VIDEO' },
+          { id: 4, title: 'Query builder', content: '', order: 4, type: 'VIDEO' },
         ],
       },
     ],
@@ -94,7 +94,7 @@ const initialCourses: readonly InstructorCourse[] = [
         order: 1,
         status: 'ACTIVE',
         lessons: [
-          { id: 5, title: 'Containers e imagens', content: 'https://videos.exemplo.com/docker/containers.mp4', order: 1, type: 'VIDEO' },
+          { id: 5, title: 'Containers e imagens', content: '', order: 1, type: 'VIDEO' },
         ],
       },
     ],

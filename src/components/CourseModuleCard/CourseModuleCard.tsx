@@ -22,9 +22,10 @@ interface CourseModuleCardProps {
   defaultOpen?: boolean
   onAddLesson?: (module: CourseModule) => void
   basePath?: string
+  allowLessonPreview?: boolean
 }
 
-export function CourseModuleCard({ courseId, module, defaultOpen = true, onAddLesson, basePath = '/instrutor/cursos' }: CourseModuleCardProps) {
+export function CourseModuleCard({ courseId, module, defaultOpen = true, onAddLesson, basePath = '/instrutor/cursos', allowLessonPreview = false }: CourseModuleCardProps) {
   const lessons = [...module.lessons].sort((first, second) => first.order - second.order)
 
   return (
@@ -60,6 +61,9 @@ export function CourseModuleCard({ courseId, module, defaultOpen = true, onAddLe
                   lesson={lesson}
                   editPath={courseId === undefined ? undefined
                     : `${basePath}/${encodeURIComponent(String(courseId))}/aulas/${encodeURIComponent(String(lesson.id))}/editar`}
+                    viewPath={allowLessonPreview && courseId !== undefined
+                      ? `${basePath}/${encodeURIComponent(String(courseId))}/aulas/${encodeURIComponent(String(lesson.id))}`
+                      : undefined}
                 />
               ))}
             </ol>

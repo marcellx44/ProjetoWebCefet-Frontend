@@ -67,6 +67,7 @@ export function EditarCurso({ initialTab = 'modules', basePath = '/instrutor/cur
                   courseId={course.id}
                   modules={course.modules}
                   basePath={basePath}
+                  allowLessonPreview
                   onAddModule={() => navigate(`${coursePath}/aulas/nova#novo-modulo`)}
                   onAddLesson={(module) => navigate(`${coursePath}/aulas/nova?moduleId=${encodeURIComponent(String(module.id))}`)}
                 />

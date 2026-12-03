@@ -27,6 +27,7 @@ import { Alunos } from './pages/Instrutor/Alunos/Alunos.tsx'
 import { AvaliacoesInstrutor } from './pages/Instrutor/Avaliacoes/Avaliacoes.tsx'
 import { Tentativas } from './pages/Instrutor/Tentativas/Tentativas.tsx'
 import { CursosAdmin } from './pages/Admin/Cursos/Cursos.tsx'
+import { VisualizarAula } from './pages/Instrutor/VisualizarAula/VisualizarAula.tsx'
 
 import {
   InstructorCourseProvider,
@@ -64,6 +65,7 @@ export const router = createBrowserRouter([
             element: <InstructorCourseProvider />,
             children: [
               { path: 'editar', element: <EditarCurso /> },
+              { path: 'aulas/:aulaId', element: <VisualizarAula /> },
               { path: 'aulas/nova', element: <NovaAula /> },
               { path: 'aulas/:aulaId/editar', element: <EditarAula /> },
               { path: 'avaliacoes', element: <AvaliacoesCurso /> },
@@ -105,6 +107,7 @@ export const router = createBrowserRouter([
             element: <InstructorCourseProvider />,
             children: [
               { path: 'editar', element: <EditarCurso basePath="/admin/cursos" /> },
+              { path: 'aulas/:aulaId', element: <VisualizarAula basePath="/admin/cursos" /> },
               { path: 'aulas/nova', element: <NovaAula basePath="/admin/cursos" /> },
               { path: 'aulas/:aulaId/editar', element: <EditarAula basePath="/admin/cursos" /> },
             ],
