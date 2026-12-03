@@ -59,7 +59,7 @@ export const menuAluno = [
                 id: 6,
                 nome: "Perfil",
                 icone: User,
-                url: "/aluno",
+                url: "/perfil",
             }
         ]
     }
@@ -108,7 +108,7 @@ export const menuInstrutor = [
                 id: 6,
                 nome: "Perfil",
                 icone: User,
-                url: "/instrutor",
+                url: "/perfil",
             }
         ]
     }
