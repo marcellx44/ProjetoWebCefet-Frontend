@@ -25,6 +25,7 @@ import { AvaliacoesCurso } from './pages/Instrutor/AvaliacoesCurso/AvaliacoesCur
 import { Progresso } from './pages/Instrutor/Progresso/Progresso.tsx'
 import { Alunos } from './pages/Instrutor/Alunos/Alunos.tsx'
 import { AvaliacoesInstrutor } from './pages/Instrutor/Avaliacoes/Avaliacoes.tsx'
+import { Tentativas } from './pages/Instrutor/Tentativas/Tentativas.tsx'
 
 import {
   InstructorCourseProvider,
@@ -55,6 +56,7 @@ export const router = createBrowserRouter([
           { path: 'progresso', element: <Progresso /> },
           { path: 'alunos', element: <Alunos /> },
           { path: 'avaliacoes', element: <AvaliacoesInstrutor /> },
+          { path: 'cursos/:courseId/avaliacoes/:assessmentId/tentativas', element: <Tentativas /> },
           { path: 'cursos/novo', element: <CriarCurso /> },
           {
             path: 'cursos/:id',
