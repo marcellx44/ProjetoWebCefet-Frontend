@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate } from 'react-router'
 
 import { Landing } from './pages/Landing/Landing.tsx'
 import { NotFound } from './pages/NotFound/NotFound.tsx'
+import { Forbidden } from './pages/Forbidden/Forbidden.tsx'
 import { AppLayout } from './layouts/AppLayout.tsx'
 
 import { Perfis } from './pages/Admin/Perfis/Perfis.tsx'
@@ -144,6 +145,10 @@ export const router = createBrowserRouter([
   {
     path: '/',
     element: <Landing />,
+  },
+  {
+    path: '/403',
+    element: <Forbidden />,
   },
   {
     path: '*',
