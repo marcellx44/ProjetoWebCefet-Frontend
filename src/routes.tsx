@@ -20,6 +20,7 @@ import { CriarCurso } from './pages/Instrutor/CriarCurso/CriarCurso.tsx'
 import { EditarCurso } from './pages/Instrutor/EditarCurso/EditarCurso.tsx'
 import { NovaAula } from './pages/Instrutor/NovaAula/NovaAula.tsx'
 import { EditarAula } from './pages/Instrutor/EditarAula/EditarAula.tsx'
+import { AvaliacoesCurso } from './pages/Instrutor/AvaliacoesCurso/AvaliacoesCurso.tsx'
 import { Progresso } from './pages/Instrutor/Progresso/Progresso.tsx'
 import { Alunos } from './pages/Instrutor/Alunos/Alunos.tsx'
 
@@ -59,6 +60,7 @@ export const router = createBrowserRouter([
               { path: 'editar', element: <EditarCurso /> },
               { path: 'aulas/nova', element: <NovaAula /> },
               { path: 'aulas/:aulaId/editar', element: <EditarAula /> },
+              { path: 'avaliacoes', element: <AvaliacoesCurso /> },
             ],
           },
         ],

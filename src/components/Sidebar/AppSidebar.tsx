@@ -29,6 +29,8 @@ function obterIniciais(nome: string) {
 export const AppSidebar = ({ perfil, nome }: AppSidebarProps) => {
   const grupos = menuPorPerfil[perfil]
   const { pathname } = useLocation()
+  const courseId = pathname.match(/^\/instrutor\/cursos\/([^/]+)\//)?.[1]
+  const isCourseAssessments = /^\/instrutor\/cursos\/[^/]+\/avaliacoes\/?$/.test(pathname)
 
   return (
     <Sidebar collapsible="icon" className="px-4 py-6 bg-sidebar group-data-[collapsible=icon]:px-2">
@@ -47,21 +49,29 @@ export const AppSidebar = ({ perfil, nome }: AppSidebarProps) => {
             </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
-                {grupo.itens.map((item) => (
-                  <SidebarMenuItem key={item.id}>
-                    <SidebarMenuButton
-                      render={<NavLink to={item.url} />}
-                      isActive={pathname === item.url || (
-                        item.url === '/aluno/matriculas' && pathname.startsWith('/aluno/cursos/')
-                      )}
-                      tooltip={item.nome}
-                      className="h-10 gap-3 px-3 text-body-md text-chart-3 [&_svg]:size-5 hover:[&_svg]:text-highlight data-active:[&_svg]:text-highlight group-data-[collapsible=icon]:p-1.5!"
-                    >
-                      <item.icone />
-                      <span>{item.nome}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
+                {grupo.itens.map((item) => {
+                  const url = item.url === '/instrutor/avaliacoes' && courseId
+                    ? `/instrutor/cursos/${courseId}/avaliacoes`
+                    : item.url
+
+                  return (
+                    <SidebarMenuItem key={item.id}>
+                      <SidebarMenuButton
+                        render={<NavLink to={url} end />}
+                        isActive={pathname === url || (
+                          item.url === '/aluno/matriculas' && pathname.startsWith('/aluno/cursos/')
+                        ) || (
+                          item.url === '/instrutor/cursos' && pathname.startsWith('/instrutor/cursos/') && !isCourseAssessments
+                        )}
+                        tooltip={item.nome}
+                        className="h-10 gap-3 px-3 text-body-md text-chart-3 [&_svg]:size-5 hover:[&_svg]:text-highlight data-active:[&_svg]:text-highlight group-data-[collapsible=icon]:p-1.5!"
+                      >
+                        <item.icone />
+                        <span>{item.nome}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )
+                })}
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
