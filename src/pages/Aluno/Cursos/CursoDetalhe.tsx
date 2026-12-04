@@ -6,7 +6,10 @@ import { Separator } from '../../../components/ui/separator'
 import { getAuthSession } from '../../../lib/authSession'
 import { getAuthErrorMessage } from '../../../lib/authError'
 import { courseService } from '../../../services/courseService'
+import { lessonService } from '../../../services/lessonService'
+import { getYoutubeVideoId } from '../../../lib/youtube'
 import type { Course, CourseCategory, CourseModule, Enrollment } from '../../../types/course'
+import type { Lesson } from '../../../types/lesson'
 
 function CursoDetalhe() {
   const { id } = useParams()
@@ -16,6 +19,7 @@ function CursoDetalhe() {
   const [course, setCourse] = useState<Course | null>(null)
   const [category, setCategory] = useState<CourseCategory | null>(null)
   const [modules, setModules] = useState<CourseModule[]>([])
+  const [lessonsByModule, setLessonsByModule] = useState<Record<number, Lesson[]>>({})
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null)
   const [loadedRequest, setLoadedRequest] = useState('')
   const [error, setError] = useState('')
@@ -32,10 +36,18 @@ function CursoDetalhe() {
       courseService.listModules(courseId, accessToken),
       courseService.listCategories(accessToken),
       courseService.getOwnEnrollment(courseId, accessToken),
-    ]).then(([courseData, moduleData, categoryData, enrollmentData]) => {
+    ]).then(async ([courseData, moduleData, categoryData, enrollmentData]) => {
+      const canWatch = enrollmentData?.status === 'ACTIVE' || enrollmentData?.status === 'COMPLETED'
+      const lessonEntries = canWatch
+        ? await Promise.all(moduleData.map(async (module) => {
+          const lessonData = await lessonService.list(accessToken, { moduleId: module.id, page: 1, limit: 100 })
+          return [module.id, lessonData.data.filter((lesson) => lesson.type === 'VIDEO' && getYoutubeVideoId(lesson.content))] as const
+        }))
+        : []
       if (!active) return
       setCourse(courseData)
       setModules(moduleData)
+      setLessonsByModule(Object.fromEntries(lessonEntries))
       setCategory(categoryData.find(({ id: categoryId }) => categoryId === courseData.categoryId) ?? null)
       setEnrollment(enrollmentData)
       setError('')
@@ -91,7 +103,20 @@ function CursoDetalhe() {
                   <span className="grid min-w-0 flex-1 gap-0.5"><strong className="text-[10px] font-medium text-foreground">{module.title}</strong><small className="font-mono text-[8px] text-[#64748b]">{module.status === 'ACTIVE' ? 'módulo ativo' : 'módulo inativo'}</small></span>
                   <ChevronDown className="size-[13px] text-[#64748b] transition-transform group-open:rotate-180" aria-hidden="true" />
                 </summary>
-                {module.description && <div className="border-t border-border px-[42px] py-3 text-[10px] text-[#64748b]">{module.description}</div>}
+                {(module.description || (lessonsByModule[module.id]?.length ?? 0) > 0) && (
+                  <div className="grid gap-3 border-t border-border px-[42px] py-3">
+                    {module.description && <p className="m-0 text-[10px] text-[#64748b]">{module.description}</p>}
+                    {lessonsByModule[module.id]?.map((lesson) => (
+                      <Link
+                        className="inline-flex h-8 w-fit items-center justify-center gap-1.5 rounded-[5px] bg-[#19377f] px-3 text-[10px] font-medium text-white no-underline hover:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#589edb]"
+                        key={lesson.id}
+                        to={`/aluno/cursos/${course.id}/aulas/${lesson.id}`}
+                      >
+                        Assistir vídeo: {lesson.title}
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </details>
             ))}</div> : <p className="text-[10px] text-[#64748b]">Este curso ainda não possui módulos disponíveis.</p>}
             <p className="mb-0 mt-2.5 font-mono text-[8px] leading-[1.5] text-[#64748b]">As aulas e o progresso aparecem conforme sua matrícula e as permissões da conta.</p>

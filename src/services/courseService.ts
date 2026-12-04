@@ -46,4 +46,15 @@ export const courseService = {
           || Date.parse(right.createdAt) - Date.parse(left.createdAt)
       })[0] ?? null
   },
+
+  async listOwnEnrollments(
+    accessToken: string,
+    filters: { status?: Enrollment['status']; page?: number; limit?: number } = {},
+  ): Promise<Enrollment[]> {
+    const { data } = await api.get<Enrollment[]>('/enrollments', {
+      params: { page: 1, limit: 100, ...filters },
+      headers: { Authorization: `Bearer ${accessToken}` },
+    })
+    return data
+  },
 }

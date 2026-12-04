@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import {
   ArrowRight,
   Check,
@@ -11,232 +11,201 @@ import {
   Video,
 } from 'lucide-react'
 import LayoutAluno from '../../../components/AlunoComponents/LayoutAluno'
-import { cursos } from '../../../data/cursos'
-import { obterAulasConcluidas, salvarAulasConcluidas } from '../../../data/dadosAluno'
-import { obterUsuarioAtual } from '../../../data/usuarioAtual'
+import { getAuthErrorMessage } from '../../../lib/authError'
+import { getAuthSession } from '../../../lib/authSession'
 import { getYoutubeEmbedUrl } from '../../../lib/youtube'
-
-type TipoAula = 'Vídeo' | 'Artigo' | 'Quiz'
-
-type AulaItem = {
-  id: number
-  titulo: string
-  tipo: TipoAula
-  content?: string
-}
-
-type ModuloAulas = {
-  id: number
-  titulo: string
-  aulas: AulaItem[]
-}
-
-function criarModulos(cursoId: number, nomes: string[]): ModuloAulas[] {
-  if (cursoId === 1) {
-    return [
-      {
-        id: 1,
-        titulo: 'Introdução ao NestJS',
-        aulas: [
-          { id: 1, titulo: 'O que é o NestJS', tipo: 'Vídeo' },
-          { id: 2, titulo: 'Módulos e providers', tipo: 'Artigo' },
-        ],
-      },
-      {
-        id: 2,
-        titulo: 'Banco de dados com Knex',
-        aulas: [
-          { id: 3, titulo: 'Migrations e seeds', tipo: 'Vídeo' },
-          { id: 4, titulo: 'Query builder', tipo: 'Vídeo' },
-          { id: 5, titulo: 'Revisão do módulo', tipo: 'Quiz' },
-        ],
-      },
-    ]
-  }
-
-  return nomes.map((nome, index) => ({
-    id: index + 1,
-    titulo: nome,
-    aulas: [{ id: index + 1, titulo: nome, tipo: 'Vídeo' }],
-  }))
-}
+import { courseService } from '../../../services/courseService'
+import { lessonService } from '../../../services/lessonService'
+import type { Course, CourseModule } from '../../../types/course'
+import type { Lesson } from '../../../types/lesson'
+import { obterAulasConcluidas, salvarAulasConcluidas } from '../../../data/dadosAluno'
 
 function Aula() {
   const { id, aulaId } = useParams()
   const navigate = useNavigate()
-  const usuario = obterUsuarioAtual()
-  const curso = cursos.find((item) => item.id === Number(id))
-  const modulos = useMemo(
-    () => curso ? criarModulos(curso.id, curso.modulos) : [],
-    [curso],
-  )
-  const todasAulas = modulos.flatMap((modulo) => modulo.aulas)
-  const aulaAtual = todasAulas.find((aula) => aula.id === Number(aulaId)) ?? todasAulas[0]
-  const [concluidas, setConcluidas] = useState(() => curso
-    ? obterAulasConcluidas(usuario.id, curso.id)
-    : [])
-  const [modulosAbertos, setModulosAbertos] = useState([1, 2])
-  const urlEmbed = getYoutubeEmbedUrl(aulaAtual?.content ?? '')
+  const session = getAuthSession()
+  const accessToken = session?.tokens.accessToken
+  const userId = session?.user.id
+  const courseId = Number(id)
+  const lessonId = Number(aulaId)
+  const [course, setCourse] = useState<Course | null>(null)
+  const [modules, setModules] = useState<CourseModule[]>([])
+  const [lessons, setLessons] = useState<Lesson[]>([])
+  const [completedLessons, setCompletedLessons] = useState<number[]>([])
+  const [openModules, setOpenModules] = useState<number[]>([])
+  const [loadedRequest, setLoadedRequest] = useState('')
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
+
+  const requestKey = `${accessToken ?? ''}:${courseId}:${lessonId}:${retry}`
+  const loading = loadedRequest !== requestKey
 
   useEffect(() => {
-    if (curso) setConcluidas(obterAulasConcluidas(usuario.id, curso.id))
-  }, [curso?.id, usuario.id])
+    if (!accessToken) return
+    if (!Number.isInteger(courseId) || courseId < 1 || !Number.isInteger(lessonId) || lessonId < 1) {
+      setLoadedRequest(requestKey)
+      return
+    }
 
-  if (!curso || !aulaAtual) {
+    let active = true
+    Promise.all([
+      courseService.getById(courseId, accessToken),
+      courseService.listModules(courseId, accessToken),
+    ]).then(async ([courseData, moduleData]) => {
+      const lessonPages = await Promise.all(moduleData.map((module) =>
+        lessonService.list(accessToken, { moduleId: module.id, page: 1, limit: 100 }),
+      ))
+      const lessonData = lessonPages.flatMap(({ data }) => data)
+
+      if (!active) return
+      setCourse(courseData)
+      setModules(moduleData)
+      setLessons(lessonData)
+      setCompletedLessons(obterAulasConcluidas(userId!, courseId))
+      const currentLesson = lessonData.find((lesson) => lesson.id === lessonId)
+      setOpenModules(currentLesson ? [currentLesson.moduleId] : [])
+      setError('')
+      setLoadedRequest(requestKey)
+    }).catch((requestError: unknown) => {
+      if (active) {
+        setError(getAuthErrorMessage(requestError, 'Não foi possível carregar esta aula.'))
+        setLoadedRequest(requestKey)
+      }
+    })
+
+    return () => { active = false }
+  }, [accessToken, courseId, lessonId, requestKey, retry, userId])
+
+  if (!session) return <Navigate to="/login" replace />
+  if (session.user.profile.role !== 'STUDENT') return <Navigate to="/403" replace />
+
+  if (loading) {
+    return <LayoutAluno caminho={`~/aluno/cursos/${id}/aulas/${aulaId}`}><p className="p-6 text-[13px] text-[#64748b]" role="status">Carregando aula…</p></LayoutAluno>
+  }
+
+  if (error) {
     return (
       <LayoutAluno caminho={`~/aluno/cursos/${id}/aulas/${aulaId}`}>
         <div className="p-6">
-          <p className="text-foreground">Aula não encontrada.</p>
+          <p className="text-destructive" role="alert">{error}</p>
+          <button className="mr-4 text-primary underline" type="button" onClick={() => setRetry((count) => count + 1)}>Tentar novamente</button>
           <Link className="text-primary" to="/aluno/matriculas">Voltar aos meus cursos</Link>
         </div>
       </LayoutAluno>
     )
   }
 
-  const cursoId = curso.id
-  const moduloAtual = modulos.find((modulo) => modulo.aulas.some((aula) => aula.id === aulaAtual.id))
-  const indiceAula = todasAulas.findIndex((aula) => aula.id === aulaAtual.id)
-  const proximaAula = todasAulas[indiceAula + 1]
-  const estaConcluida = concluidas.includes(aulaAtual.id)
-  const aulasConcluidas = concluidas.filter((aulaConcluidaId) =>
-    todasAulas.some((aula) => aula.id === aulaConcluidaId),
-  )
-  const progresso = Math.round((aulasConcluidas.length / todasAulas.length) * 100)
-
-  function alternarModulo(moduloId: number) {
-    setModulosAbertos((atuais) => atuais.includes(moduloId)
-      ? atuais.filter((item) => item !== moduloId)
-      : [...atuais, moduloId])
+  const currentLesson = lessons.find((lesson) => lesson.id === lessonId)
+  if (!course || !currentLesson) {
+    return (
+      <LayoutAluno caminho={`~/aluno/cursos/${id}/aulas/${aulaId}`}>
+        <div className="p-6">
+          <p className="text-foreground">Aula não encontrada neste curso.</p>
+          <Link className="text-primary" to={course ? `/aluno/cursos/${course.id}` : '/aluno/matriculas'}>Voltar ao curso</Link>
+        </div>
+      </LayoutAluno>
+    )
   }
 
-  function marcarConcluida() {
-    const novasConcluidas = estaConcluida
-      ? concluidas.filter((item) => item !== aulaAtual.id)
-      : [...concluidas, aulaAtual.id]
-    setConcluidas(novasConcluidas)
-    salvarAulasConcluidas(usuario.id, cursoId, novasConcluidas)
+  const moduleForLesson = modules.find((module) => module.id === currentLesson.moduleId)
+  const currentIndex = lessons.findIndex((lesson) => lesson.id === currentLesson.id)
+  const nextLesson = lessons[currentIndex + 1]
+  const isCompleted = completedLessons.includes(currentLesson.id)
+  const completedCount = lessons.filter((lesson) => completedLessons.includes(lesson.id)).length
+  const progress = lessons.length ? Math.round((completedCount / lessons.length) * 100) : 0
+  const videoEmbedUrl = currentLesson.type === 'VIDEO' ? getYoutubeEmbedUrl(currentLesson.content) : null
+
+  function toggleModule(moduleId: number) {
+    setOpenModules((open) => open.includes(moduleId)
+      ? open.filter((value) => value !== moduleId)
+      : [...open, moduleId])
   }
 
-  function irParaAula(proxima: AulaItem) {
-    navigate(`/aluno/cursos/${cursoId}/aulas/${proxima.id}`)
+  function toggleCompleted() {
+    const updated = isCompleted
+      ? completedLessons.filter((lesson) => lesson !== currentLesson.id)
+      : [...completedLessons, currentLesson.id]
+    setCompletedLessons(updated)
+    salvarAulasConcluidas(session.user.id, courseId, updated)
   }
 
   return (
-    <LayoutAluno caminho={`~/aluno/cursos/${curso.id}/aulas/${aulaAtual.id}`}>
+    <LayoutAluno caminho={`~/aluno/cursos/${course.id}/aulas/${currentLesson.id}`}>
       <div className="grid min-h-[calc(100vh-46px)] grid-cols-[minmax(0,1fr)_240px] items-stretch gap-[17px] px-[22px] py-5 pr-[25px] max-[900px]:grid-cols-[minmax(0,1fr)_230px] max-[900px]:gap-3 max-[900px]:px-4 max-[680px]:grid-cols-1 max-[680px]:px-[14px] max-[680px]:pb-6 max-[680px]:pt-[18px]">
         <section className="min-w-0" aria-label="Conteúdo da aula">
           <nav className="mb-[13px] flex min-w-0 items-center gap-2 font-mono text-[9px] text-[#64748b] max-[420px]:gap-[5px] max-[420px]:text-[8px]" aria-label="Navegação estrutural">
             <Link className="truncate text-inherit no-underline hover:text-primary" to="/aluno/matriculas">~/meus-cursos</Link>
             <span>/</span>
-            <Link className="truncate text-inherit no-underline hover:text-primary" to={`/aluno/cursos/${curso.id}/aulas/${todasAulas[0].id}`}>
-              {curso.nome.toLowerCase().replaceAll(' ', '-')}
-            </Link>
+            <Link className="truncate text-inherit no-underline hover:text-primary" to={`/aluno/cursos/${course.id}`}>{course.title.toLowerCase().replaceAll(' ', '-')}</Link>
             <span>/</span>
-            <strong className="whitespace-nowrap font-medium text-primary">aula-{String(aulaAtual.id).padStart(2, '0')}</strong>
+            <strong className="whitespace-nowrap font-medium text-primary">aula-{String(currentLesson.order).padStart(2, '0')}</strong>
           </nav>
 
-          <div className="relative aspect-video w-full overflow-hidden rounded-md bg-[#0d2a42]" aria-label={`Player da aula ${aulaAtual.titulo}`}>
-            {aulaAtual.tipo === 'Vídeo' && urlEmbed ? (
-              <iframe className="block size-full border-0"
-                src={urlEmbed}
-                title={`Vídeo: ${aulaAtual.titulo}`}
-                loading="lazy"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                referrerPolicy="strict-origin-when-cross-origin"
-                allowFullScreen
-              />
-            ) : aulaAtual.tipo === 'Vídeo' ? (
+          <div className="relative aspect-video w-full overflow-hidden rounded-md bg-[#0d2a42]" aria-label={`Player da aula ${currentLesson.title}`}>
+            {currentLesson.type === 'VIDEO' && videoEmbedUrl ? (
+              <iframe className="block size-full border-0" src={videoEmbedUrl} title={`Vídeo: ${currentLesson.title}`} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+            ) : currentLesson.type === 'VIDEO' ? (
               <div className="flex h-full flex-col items-center justify-center gap-2 px-5 text-center text-xs text-chart-3">
                 <Video aria-hidden="true" className="size-[34px]" />
                 <span>Esta aula ainda não tem uma URL válida do YouTube cadastrada.</span>
               </div>
+            ) : currentLesson.type === 'QUIZ' ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2.5 text-xs text-chart-3"><Play aria-hidden="true" className="size-[34px]" /><span>Quiz da aula</span></div>
             ) : (
-              <div className="flex h-full flex-col items-center justify-center gap-2.5 text-xs text-chart-3 [&_svg]:size-[34px]">
-                <FileText aria-hidden="true" />
-                <span>{aulaAtual.tipo === 'Quiz' ? 'Quiz da aula' : 'Conteúdo em texto'}</span>
-              </div>
+              <div className="h-full overflow-y-auto bg-white p-5 text-sm leading-relaxed text-foreground"><FileText aria-hidden="true" className="mb-3 size-6 text-primary" /><p className="whitespace-pre-wrap">{currentLesson.content}</p></div>
             )}
           </div>
 
           <div className="mt-[15px] flex items-center justify-between gap-[14px] max-[900px]:items-start max-[900px]:flex-col max-[680px]:gap-3">
             <div>
-              <h1 className="m-0 text-base font-semibold leading-[1.35] text-foreground">{aulaAtual.id}. {aulaAtual.titulo}</h1>
-              <p className="mb-0 mt-[3px] text-[9px] text-[#64748b]">{moduloAtual?.titulo} · {aulaAtual.tipo}</p>
+              <h1 className="m-0 text-base font-semibold leading-[1.35] text-foreground">{currentLesson.order}. {currentLesson.title}</h1>
+              <p className="mb-0 mt-[3px] text-[9px] text-[#64748b]">{moduleForLesson?.title} · {currentLesson.type === 'VIDEO' ? 'Vídeo' : currentLesson.type === 'QUIZ' ? 'Quiz' : 'Artigo'}</p>
             </div>
             <div className="flex shrink-0 gap-1.5 max-[680px]:w-full max-[420px]:flex-col max-[420px]:items-stretch">
-              <button
-                className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] border px-3 text-[9px] text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#589edb] max-[680px]:flex-1 max-[680px]:px-2 max-[420px]:flex-auto ${estaConcluida ? 'border-[#b9e6c8] bg-[#f0fbf4] text-success' : 'border-[#cbd5e1] bg-white'}`}
-                type="button"
-                onClick={marcarConcluida}
-              >
-                <Check aria-hidden="true" />
-                {estaConcluida ? 'Concluída' : 'Marcar como concluída'}
+              <button className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] border px-3 text-[9px] text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#589edb] max-[680px]:flex-1 max-[680px]:px-2 max-[420px]:flex-auto ${isCompleted ? 'border-[#b9e6c8] bg-[#f0fbf4] text-success' : 'border-[#cbd5e1] bg-white'}`} type="button" onClick={toggleCompleted}>
+                <Check aria-hidden="true" />{isCompleted ? 'Concluída' : 'Marcar como concluída'}
               </button>
-              <button
-                className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] border border-[#19377f] bg-[#19377f] px-3 text-[9px] text-white hover:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#589edb] disabled:cursor-not-allowed disabled:opacity-50 max-[680px]:flex-1 max-[680px]:px-2 max-[420px]:flex-auto"
-                type="button"
-                disabled={!proximaAula}
-                onClick={() => proximaAula && irParaAula(proximaAula)}
-              >
-                <ArrowRight aria-hidden="true" />
-                Próxima aula
+              <button className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] border border-[#19377f] bg-[#19377f] px-3 text-[9px] text-white hover:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#589edb] disabled:cursor-not-allowed disabled:opacity-50 max-[680px]:flex-1 max-[680px]:px-2 max-[420px]:flex-auto" type="button" disabled={!nextLesson} onClick={() => nextLesson && navigate(`/aluno/cursos/${course.id}/aulas/${nextLesson.id}`)}>
+                <ArrowRight aria-hidden="true" />Próxima aula
               </button>
             </div>
           </div>
 
-          <p className="mb-0 mt-4 font-mono text-[8px] text-[#64748b]">PATCH /progress/:id &#123; completed: true &#125; · a matrícula precisa estar ativa</p>
+          <p className="mb-0 mt-4 font-mono text-[8px] text-[#64748b]">Progresso salvo para esta conta.</p>
         </section>
 
         <aside className="flex min-h-[calc(100vh-86px)] min-w-0 flex-col overflow-hidden rounded-md border border-border bg-white max-[680px]:min-h-0" aria-label="Conteúdo do curso">
           <header className="border-b border-border px-[11px] pb-3 pt-[13px]">
-            <strong className="block truncate text-[10px] font-medium text-foreground">{curso.nome}</strong>
+            <strong className="block truncate text-[10px] font-medium text-foreground">{course.title}</strong>
             <div className="mt-[11px] flex items-center gap-2 font-mono text-[8px] text-[#64748b]">
-              <div className="h-[5px] flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-[inherit] bg-chart-2" style={{ width: `${progresso}%` }} /></div>
-              <span>{progresso}%</span>
+              <div className="h-[5px] flex-1 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-[inherit] bg-chart-2" style={{ width: `${progress}%` }} /></div>
+              <span>{progress}%</span>
             </div>
           </header>
 
           <div className="pb-2.5">
-            {modulos.map((modulo) => {
-              const aberto = modulosAbertos.includes(modulo.id)
-
+            {modules.map((module) => {
+              const moduleLessons = lessons.filter((lesson) => lesson.moduleId === module.id)
+              const isOpen = openModules.includes(module.id)
               return (
-                <section key={modulo.id}>
-                  <button
-                    className="flex min-h-[47px] w-full cursor-pointer items-center gap-[9px] border-0 border-b border-border bg-white px-[11px] py-[7px] text-left text-inherit focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#589edb]"
-                    type="button"
-                    aria-expanded={aberto}
-                    onClick={() => alternarModulo(modulo.id)}
-                  >
-                    <span className="grid size-[23px] shrink-0 place-items-center rounded bg-secondary font-mono text-[9px] text-primary">{String(modulo.id).padStart(2, '0')}</span>
-                    <span className="grid min-w-0 flex-1 gap-0.5">
-                      <strong className="truncate text-[10px] font-medium text-foreground">{modulo.titulo}</strong>
-                      <small className="font-mono text-[8px] text-[#64748b]">Ativo</small>
-                    </span>
-                    <ChevronDown className={`size-[13px] text-[#64748b] transition-transform ${aberto ? 'rotate-180' : ''}`} aria-hidden="true" />
+                <section key={module.id}>
+                  <button className="flex min-h-[47px] w-full cursor-pointer items-center gap-[9px] border-0 border-b border-border bg-white px-[11px] py-[7px] text-left text-inherit focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#589edb]" type="button" aria-expanded={isOpen} onClick={() => toggleModule(module.id)}>
+                    <span className="grid size-[23px] shrink-0 place-items-center rounded bg-secondary font-mono text-[9px] text-primary">{String(module.order).padStart(2, '0')}</span>
+                    <span className="grid min-w-0 flex-1 gap-0.5"><strong className="truncate text-[10px] font-medium text-foreground">{module.title}</strong><small className="font-mono text-[8px] text-[#64748b]">{module.status === 'ACTIVE' ? 'Ativo' : 'Inativo'}</small></span>
+                    <ChevronDown className={`size-[13px] text-[#64748b] transition-transform ${isOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
                   </button>
-                  {aberto && (
+                  {isOpen && (
                     <div className="grid">
-                      {modulo.aulas.map((aula) => {
-                        const ativa = aula.id === aulaAtual.id
-                        const concluida = concluidas.includes(aula.id)
-                        const IconeTipo = aula.tipo === 'Vídeo' ? Video : aula.tipo === 'Quiz' ? Play : FileText
-
+                      {moduleLessons.map((lesson) => {
+                        const isCurrent = lesson.id === currentLesson.id
+                        const isLessonCompleted = completedLessons.includes(lesson.id)
+                        const LessonIcon = lesson.type === 'VIDEO' ? Video : lesson.type === 'QUIZ' ? Play : FileText
                         return (
-                          <button
-                            className={`flex min-h-10 w-full cursor-pointer items-center gap-2 border-0 px-[9px] py-1.5 text-left text-inherit hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#589edb] ${ativa ? 'bg-[#edf4ff]' : 'bg-white'}`}
-                            type="button"
-                            key={aula.id}
-                            aria-current={ativa ? 'page' : undefined}
-                            onClick={() => irParaAula(aula)}
-                          >
-                            <span className={`grid size-5 shrink-0 place-items-center rounded-full [&_svg]:size-3 ${concluida ? 'bg-[#00a65a] text-white' : ativa ? 'bg-[#19377f] text-white' : 'bg-muted text-[#64748b]'}`}>
-                              {concluida ? <CheckCircle2 aria-hidden="true" /> : ativa ? <Play aria-hidden="true" /> : <Circle aria-hidden="true" />}
+                          <button className={`flex min-h-10 w-full cursor-pointer items-center gap-2 border-0 px-[9px] py-1.5 text-left text-inherit hover:bg-background focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#589edb] ${isCurrent ? 'bg-[#edf4ff]' : 'bg-white'}`} type="button" key={lesson.id} aria-current={isCurrent ? 'page' : undefined} onClick={() => navigate(`/aluno/cursos/${course.id}/aulas/${lesson.id}`)}>
+                            <span className={`grid size-5 shrink-0 place-items-center rounded-full [&_svg]:size-3 ${isLessonCompleted ? 'bg-[#00a65a] text-white' : isCurrent ? 'bg-[#19377f] text-white' : 'bg-muted text-[#64748b]'}`}>
+                              {isLessonCompleted ? <CheckCircle2 aria-hidden="true" /> : isCurrent ? <Play aria-hidden="true" /> : <Circle aria-hidden="true" />}
                             </span>
-                            <span className="grid min-w-0 gap-0.5">
-                              <strong className={`truncate text-[9px] ${ativa ? 'font-medium text-foreground' : 'font-normal text-[#526783]'}`}>{aula.id}. {aula.titulo}</strong>
-                              <small className="flex items-center gap-1 text-[8px] text-[#64748b] [&_svg]:size-[10px]"><IconeTipo aria-hidden="true" />{aula.tipo}</small>
-                            </span>
+                            <span className="grid min-w-0 gap-0.5"><strong className={`truncate text-[9px] ${isCurrent ? 'font-medium text-foreground' : 'font-normal text-[#526783]'}`}>{lesson.order}. {lesson.title}</strong><small className="flex items-center gap-1 text-[8px] text-[#64748b] [&_svg]:size-[10px]"><LessonIcon aria-hidden="true" />{lesson.type === 'VIDEO' ? 'Vídeo' : lesson.type === 'QUIZ' ? 'Quiz' : 'Artigo'}</small></span>
                           </button>
                         )
                       })}
