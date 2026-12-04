@@ -1,15 +1,10 @@
 import api from './api'
-import { getAuthSession } from '@/lib/authSession'
-import type { PaginatedProfiles, Profile } from '@/types/profile'
+import { authHeaders } from '@/lib/authHeaders'
 import type { CreateUserPayload, UpdateUserPayload, User, UserStatus } from '@/types/user'
 
 export interface ListUsersParams {
   status?: UserStatus
   profileId?: number
-}
-
-function authHeaders() {
-  return { Authorization: `Bearer ${getAuthSession()?.tokens.accessToken ?? ''}` }
 }
 
 export const userService = {
@@ -19,14 +14,6 @@ export const userService = {
       params: { ...params, page: 1, limit: 100 },
     })
     return data
-  },
-
-  async listProfiles(): Promise<Profile[]> {
-    const { data } = await api.get<PaginatedProfiles>('/profiles', {
-      headers: authHeaders(),
-      params: { status: 'ACTIVE', limit: 100 },
-    })
-    return data.data
   },
 
   async create(payload: CreateUserPayload): Promise<User> {

@@ -11,6 +11,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { getAuthErrorMessage } from "@/lib/authError"
 import { getAuthSession } from "@/lib/authSession"
+import { profileService } from "@/services/profileService"
 import { userService } from "@/services/userService"
 import type { User, UserProfile } from "@/types/user"
 
@@ -50,7 +51,7 @@ export const Usuarios = () => {
                         status: filtros.status === 'all' ? undefined : filtros.status,
                         profileId: filtros.profileId === 'all' ? undefined : filtros.profileId,
                     }),
-                    userService.listProfiles(),
+                    profileService.list({ status: 'ACTIVE' }),
                 ])
                 if (!ativo) return
                 setUsuarios(listaDeUsuarios)
