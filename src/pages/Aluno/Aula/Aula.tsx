@@ -16,23 +16,28 @@ import { getAuthSession } from '../../../lib/authSession'
 import { getYoutubeEmbedUrl } from '../../../lib/youtube'
 import { courseService } from '../../../services/courseService'
 import { lessonService } from '../../../services/lessonService'
-import type { Course, CourseModule } from '../../../types/course'
+import { progressService } from '../../../services/progressService'
+import type { Course, CourseModule, Enrollment } from '../../../types/course'
 import type { Lesson } from '../../../types/lesson'
-import { obterAulasConcluidas, salvarAulasConcluidas } from '../../../data/dadosAluno'
+import type { Progress } from '../../../types/progress'
 
 function Aula() {
   const { id, aulaId } = useParams()
   const navigate = useNavigate()
   const session = getAuthSession()
   const accessToken = session?.tokens.accessToken
-  const userId = session?.user.id
   const courseId = Number(id)
   const lessonId = Number(aulaId)
   const [course, setCourse] = useState<Course | null>(null)
   const [modules, setModules] = useState<CourseModule[]>([])
   const [lessons, setLessons] = useState<Lesson[]>([])
+  const [progressRecords, setProgressRecords] = useState<Progress[]>([])
+  const [enrollmentId, setEnrollmentId] = useState<number | null>(null)
+  const [enrollmentStatus, setEnrollmentStatus] = useState<Enrollment['status'] | null>(null)
   const [completedLessons, setCompletedLessons] = useState<number[]>([])
   const [openModules, setOpenModules] = useState<number[]>([])
+  const [savingProgress, setSavingProgress] = useState(false)
+  const [progressError, setProgressError] = useState('')
   const [loadedRequest, setLoadedRequest] = useState('')
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
@@ -51,17 +56,27 @@ function Aula() {
     Promise.all([
       courseService.getById(courseId, accessToken),
       courseService.listModules(courseId, accessToken),
-    ]).then(async ([courseData, moduleData]) => {
-      const lessonPages = await Promise.all(moduleData.map((module) =>
-        lessonService.list(accessToken, { moduleId: module.id, page: 1, limit: 100 }),
-      ))
+      courseService.getOwnEnrollment(courseId, accessToken),
+    ]).then(async ([courseData, moduleData, enrollmentData]) => {
+      if (!enrollmentData || !['ACTIVE', 'COMPLETED'].includes(enrollmentData.status)) {
+        throw new Error('Você precisa ter uma matrícula ativa para acessar esta aula.')
+      }
+      const [lessonPages, progressData] = await Promise.all([
+        Promise.all(moduleData.map((module) =>
+          lessonService.list(accessToken, { moduleId: module.id, page: 1, limit: 100 }),
+        )),
+        progressService.listByCourse(courseId, accessToken),
+      ])
       const lessonData = lessonPages.flatMap(({ data }) => data)
 
       if (!active) return
       setCourse(courseData)
       setModules(moduleData)
       setLessons(lessonData)
-      setCompletedLessons(obterAulasConcluidas(userId!, courseId))
+      setProgressRecords(progressData)
+      setEnrollmentId(enrollmentData.id)
+      setEnrollmentStatus(enrollmentData.status)
+      setCompletedLessons(progressData.filter((progress) => progress.completed).map((progress) => progress.lessonId))
       const currentLesson = lessonData.find((lesson) => lesson.id === lessonId)
       setOpenModules(currentLesson ? [currentLesson.moduleId] : [])
       setError('')
@@ -74,7 +89,7 @@ function Aula() {
     })
 
     return () => { active = false }
-  }, [accessToken, courseId, lessonId, requestKey, retry, userId])
+  }, [accessToken, courseId, lessonId, requestKey, retry])
 
   if (!session) return <Navigate to="/login" replace />
   if (session.user.profile.role !== 'STUDENT') return <Navigate to="/403" replace />
@@ -122,11 +137,26 @@ function Aula() {
   }
 
   function toggleCompleted() {
-    const updated = isCompleted
-      ? completedLessons.filter((lesson) => lesson !== currentLesson.id)
-      : [...completedLessons, currentLesson.id]
-    setCompletedLessons(updated)
-    salvarAulasConcluidas(session.user.id, courseId, updated)
+    if (!accessToken || !enrollmentId || savingProgress || enrollmentStatus === 'COMPLETED') return
+    const existingProgress = progressRecords.find((progress) => progress.lessonId === currentLesson.id)
+
+    setSavingProgress(true)
+    setProgressError('')
+    const request = existingProgress
+      ? progressService.update(existingProgress.id, { completed: !isCompleted }, accessToken)
+      : progressService.create({ enrollmentId, lessonId: currentLesson.id }, accessToken)
+
+    request.then(async () => {
+      const [updatedProgress, updatedEnrollment] = await Promise.all([
+        progressService.listByCourse(courseId, accessToken),
+        courseService.getOwnEnrollment(courseId, accessToken),
+      ])
+      setProgressRecords(updatedProgress)
+      setEnrollmentStatus(updatedEnrollment?.status ?? null)
+      setCompletedLessons(updatedProgress.filter((progress) => progress.completed).map((progress) => progress.lessonId))
+    }).catch((requestError: unknown) => {
+      setProgressError(getAuthErrorMessage(requestError, 'Não foi possível salvar o progresso desta aula.'))
+    }).finally(() => setSavingProgress(false))
   }
 
   return (
@@ -162,8 +192,8 @@ function Aula() {
               <p className="mb-0 mt-[3px] text-[9px] text-[#64748b]">{moduleForLesson?.title} · {currentLesson.type === 'VIDEO' ? 'Vídeo' : currentLesson.type === 'QUIZ' ? 'Quiz' : 'Artigo'}</p>
             </div>
             <div className="flex shrink-0 gap-1.5 max-[680px]:w-full max-[420px]:flex-col max-[420px]:items-stretch">
-              <button className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] border px-3 text-[9px] text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#589edb] max-[680px]:flex-1 max-[680px]:px-2 max-[420px]:flex-auto ${isCompleted ? 'border-[#b9e6c8] bg-[#f0fbf4] text-success' : 'border-[#cbd5e1] bg-white'}`} type="button" onClick={toggleCompleted}>
-                <Check aria-hidden="true" />{isCompleted ? 'Concluída' : 'Marcar como concluída'}
+              <button className={`inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] border px-3 text-[9px] text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#589edb] disabled:cursor-not-allowed disabled:opacity-60 max-[680px]:flex-1 max-[680px]:px-2 max-[420px]:flex-auto ${isCompleted ? 'border-[#b9e6c8] bg-[#f0fbf4] text-success' : 'border-[#cbd5e1] bg-white'}`} type="button" disabled={savingProgress || enrollmentStatus === 'COMPLETED'} onClick={toggleCompleted}>
+                <Check aria-hidden="true" />{savingProgress ? 'Salvando…' : isCompleted ? 'Concluída' : 'Marcar como concluída'}
               </button>
               <button className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[5px] border border-[#19377f] bg-[#19377f] px-3 text-[9px] text-white hover:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#589edb] disabled:cursor-not-allowed disabled:opacity-50 max-[680px]:flex-1 max-[680px]:px-2 max-[420px]:flex-auto" type="button" disabled={!nextLesson} onClick={() => nextLesson && navigate(`/aluno/cursos/${course.id}/aulas/${nextLesson.id}`)}>
                 <ArrowRight aria-hidden="true" />Próxima aula
@@ -171,6 +201,7 @@ function Aula() {
             </div>
           </div>
 
+          {progressError && <p className="mb-0 mt-2 text-[10px] text-destructive" role="alert">{progressError}</p>}
           <p className="mb-0 mt-4 font-mono text-[8px] text-[#64748b]">Progresso salvo para esta conta.</p>
         </section>
 
