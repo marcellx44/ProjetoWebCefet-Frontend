@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { isAxiosError } from "axios"
 import { useLocation, useNavigate } from "react-router"
 import { CircleAlert, Plus } from "lucide-react"
+import { ConfirmarAcaoMatriculaDialog } from "@/components/ConfirmarAcaoMatriculaDialog/ConfirmarAcaoMatriculaDialog"
 import { EditarUsuarioDialog, type EditarUsuarioError, type EditarUsuarioValues } from "@/components/EditarUsuarioDialog/EditarUsuarioDialog"
 import { NovoUsuarioDialog, type NovoUsuarioError, type NovoUsuarioValues } from "@/components/NovoUsuarioDialog/NovoUsuarioDialog"
 import { PageHeader } from "@/components/PageHeader/PageHeader"
@@ -39,6 +40,9 @@ export const Usuarios = () => {
     const [usuarioEmEdicao, setUsuarioEmEdicao] = useState<User | null>(null)
     const [edicaoAberta, setEdicaoAberta] = useState(false)
     const [modalAberto, setModalAberto] = useState(false)
+    const [usuarioParaExcluir, setUsuarioParaExcluir] = useState<User | null>(null)
+    const [excluindo, setExcluindo] = useState(false)
+    const [erroExclusao, setErroExclusao] = useState('')
     const [mensagem, setMensagem] = useState('')
 
     useEffect(() => {
@@ -120,6 +124,26 @@ export const Usuarios = () => {
         setRecarga((atual) => atual + 1)
     }
 
+    function abrirExclusao(usuario: User) {
+        setErroExclusao('')
+        setUsuarioParaExcluir(usuario)
+    }
+
+    async function excluirUsuario(usuario: User) {
+        setExcluindo(true)
+        setErroExclusao('')
+        try {
+            await userService.delete(usuario.id)
+            setMensagem(`Usuário excluído: ${usuario.name}.`)
+            setUsuarioParaExcluir(null)
+            setRecarga((atual) => atual + 1)
+        } catch (erro) {
+            setErroExclusao(getAuthErrorMessage(erro, 'Não foi possível excluir o usuário. Tente novamente.'))
+        } finally {
+            setExcluindo(false)
+        }
+    }
+
     return (
         <>
             <PageHeader
@@ -140,7 +164,7 @@ export const Usuarios = () => {
 
             <p className="font-mono text-mono-sm text-muted-foreground">{montarConsulta(filtros)}</p>
 
-            {usuarios && <UsersTable users={usuarios} onEdit={abrirEdicao} />}
+            {usuarios && <UsersTable users={usuarios} onEdit={abrirEdicao} onDelete={abrirExclusao} />}
 
             <Alert>
                 <CircleAlert aria-hidden="true" />
@@ -164,6 +188,18 @@ export const Usuarios = () => {
                 perfis={perfis}
                 onSubmit={salvarEdicao}
             />
+
+            {usuarioParaExcluir && (
+                <ConfirmarAcaoMatriculaDialog
+                    titulo="Excluir usuário?"
+                    descricao={`${usuarioParaExcluir.name} (${usuarioParaExcluir.email}) perderá o acesso à plataforma.`}
+                    rotuloConfirmacao={excluindo ? 'Excluindo...' : 'Excluir usuário'}
+                    operando={excluindo}
+                    erro={erroExclusao}
+                    onVoltar={() => setUsuarioParaExcluir(null)}
+                    onConfirmar={() => excluirUsuario(usuarioParaExcluir)}
+                />
+            )}
         </>
     )
 }

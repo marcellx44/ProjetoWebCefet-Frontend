@@ -30,4 +30,8 @@ export const userService = {
     const { data } = await api.patch<User>(`/users/${id}/status`, { status }, { headers: authHeaders() })
     return data
   },
+
+  async delete(id: number): Promise<void> {
+    await api.delete(`/users/${id}`, { headers: authHeaders() })
+  },
 }
