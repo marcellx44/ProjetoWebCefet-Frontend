@@ -20,6 +20,7 @@ import { MeusCursos } from './pages/Instrutor/MeusCursos/MeusCursos.tsx'
 import { Painel } from './pages/Instrutor/Painel/Painel.tsx'
 import { CriarCurso } from './pages/Instrutor/CriarCurso/CriarCurso.tsx'
 import { EditarCurso } from './pages/Instrutor/EditarCurso/EditarCurso.tsx'
+import { ExcluirCurso } from './pages/Instrutor/ExcluirCurso/ExcluirCurso.tsx'
 import { NovaAula } from './pages/Instrutor/NovaAula/NovaAula.tsx'
 import { EditarAula } from './pages/Instrutor/EditarAula/EditarAula.tsx'
 import { AvaliacoesCurso } from './pages/Instrutor/AvaliacoesCurso/AvaliacoesCurso.tsx'
@@ -66,6 +67,7 @@ export const router = createBrowserRouter([
             element: <InstructorCourseProvider />,
             children: [
               { path: 'editar', element: <EditarCurso /> },
+              { path: 'excluir', element: <ExcluirCurso /> },
               { path: 'aulas/:aulaId', element: <VisualizarAula /> },
               { path: 'aulas/nova', element: <NovaAula /> },
               { path: 'aulas/:aulaId/editar', element: <EditarAula /> },
@@ -116,6 +118,7 @@ export const router = createBrowserRouter([
             element: <InstructorCourseProvider />,
             children: [
               { path: 'editar', element: <EditarCurso basePath="/admin/cursos" /> },
+              { path: 'excluir', element: <ExcluirCurso basePath="/admin/cursos" /> },
               { path: 'aulas/:aulaId', element: <VisualizarAula basePath="/admin/cursos" /> },
               { path: 'aulas/nova', element: <NovaAula basePath="/admin/cursos" /> },
               { path: 'aulas/:aulaId/editar', element: <EditarAula basePath="/admin/cursos" /> },
