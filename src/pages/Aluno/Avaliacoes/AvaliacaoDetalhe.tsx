@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { AlertCircle, ChevronRight } from 'lucide-react'
 import { Link, Navigate, useParams } from 'react-router'
 import LayoutAluno from '../../../components/AlunoComponents/LayoutAluno'
@@ -17,6 +17,11 @@ function AvaliacaoDetalhe() {
   const [assessment, setAssessment] = useState<Assessment | null>(null)
   const [courseTitle, setCourseTitle] = useState('')
   const [attempts, setAttempts] = useState<AssessmentAttempt[]>([])
+  const [enrollmentId, setEnrollmentId] = useState<number | null>(null)
+  const [score, setScore] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [submitMessage, setSubmitMessage] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
@@ -46,6 +51,7 @@ function AvaliacaoDetalhe() {
       setAssessment(assessmentData)
       setCourseTitle(courses.find((course) => course.id === assessmentData.courseId)?.title ?? `Curso ${assessmentData.courseId}`)
       setAttempts(attemptData)
+      setEnrollmentId(enrollments[0].id)
       setError('')
     }).catch((requestError: unknown) => {
       if (active) setError(getAuthErrorMessage(requestError, 'Não foi possível carregar esta avaliação.'))
@@ -76,6 +82,39 @@ function AvaliacaoDetalhe() {
   }
 
   const approved = attempts.some((attempt) => attempt.isApproved)
+  const limitReached = attempts.length >= assessment.maxAttempts
+  const attemptBlocked = approved || limitReached || enrollmentId === null
+
+  async function submitAttempt(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!accessToken || enrollmentId === null || attemptBlocked || submitting) return
+
+    const scoreValue = Number(score)
+    if (!Number.isFinite(scoreValue) || scoreValue < 0 || scoreValue > 100) {
+      setSubmitError('Informe uma nota entre 0 e 100.')
+      return
+    }
+
+    setSubmitting(true)
+    setSubmitError('')
+    setSubmitMessage('')
+    try {
+      const attempt = await assessmentService.createAttempt(
+        assessmentId,
+        { enrollmentId, score: scoreValue },
+        accessToken,
+      )
+      const updatedAttempts = await assessmentService.listAttempts(assessmentId, accessToken)
+      setAttempts(updatedAttempts)
+      setScore('')
+      setSubmitMessage(`Tentativa ${attempt.attemptNumber} registrada: ${attempt.isApproved ? 'aprovada' : 'reprovada'}.`)
+    } catch (requestError: unknown) {
+      setSubmitError(getAuthErrorMessage(requestError, 'Não foi possível registrar a tentativa.'))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   return (
     <LayoutAluno caminho={`~/aluno/avaliacoes/${assessment.id}`}>
       <div className="px-[18px] pb-7 pt-[17px] max-[760px]:px-[14px] max-[760px]:pb-6">
@@ -92,6 +131,34 @@ function AvaliacaoDetalhe() {
         <Separator className="mb-[13px] mt-[14px]" />
         <div className="grid grid-cols-1 items-start gap-[14px] min-[761px]:grid-cols-[minmax(0,1fr)_240px]">
           <section aria-labelledby="tentativas-titulo">
+            <form className="mb-3 rounded-[5px] border border-border bg-white px-[14px] pb-[11px] pt-[13px]" onSubmit={submitAttempt}>
+              <p className="mb-2.5 mt-0 font-mono text-[9px] tracking-[0.04em] text-[#64748b]">// NOVA TENTATIVA</p>
+              <label className="mb-1 block text-[11px] text-foreground" htmlFor="assessment-score">Nota obtida (0 a 100)</label>
+              <div className="flex items-center gap-1.5 max-[480px]:items-stretch max-[480px]:flex-col">
+                <div className="grid min-w-0 flex-1 gap-1">
+                  <input
+                    className="h-[30px] w-full rounded border border-[#cbd5e1] bg-white px-[9px] text-[11px] text-foreground focus-visible:outline-2 focus-visible:outline-[#589edb] focus-visible:outline-offset-1 disabled:bg-background disabled:text-[#64748b]"
+                    id="assessment-score"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value={score}
+                    onChange={(event) => setScore(event.target.value)}
+                    disabled={attemptBlocked || submitting}
+                    required
+                  />
+                  <span className="text-[9px] text-[#64748b]">{attemptBlocked ? approved ? 'Avaliação aprovada; não há novas tentativas.' : 'Limite de tentativas atingido.' : `Tentativa ${attempts.length + 1} de ${assessment.maxAttempts}`}</span>
+                </div>
+                <button className="inline-flex h-[30px] shrink-0 cursor-pointer items-center justify-center rounded border border-[#19377f] bg-[#19377f] px-3 text-[10px] text-white hover:bg-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#589edb] disabled:cursor-not-allowed disabled:opacity-55 max-[480px]:min-h-[34px]" type="submit" disabled={attemptBlocked || submitting || score === ''}>
+                  {submitting ? 'Enviando…' : 'Enviar tentativa'}
+                </button>
+              </div>
+              <p className="mb-0 mt-2 font-mono text-[8px] text-[#64748b]">POST /assessments/{assessment.id}/attempts</p>
+              {submitError && <p className="mb-0 mt-2 text-[10px] text-destructive" role="alert">{submitError}</p>}
+              {submitMessage && <p className="mb-0 mt-2 text-[10px] text-success" aria-live="polite">{submitMessage}</p>}
+            </form>
+
             <div className="mb-2 flex items-center justify-between gap-2.5 max-[480px]:items-start max-[480px]:flex-col">
               <h2 className="m-0 text-xs font-medium text-foreground" id="tentativas-titulo">Suas tentativas</h2>
               <code className="truncate font-mono text-[9px] text-[#64748b]">GET /assessments/{assessment.id}/attempts</code>
