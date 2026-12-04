@@ -49,7 +49,7 @@ export const courseService = {
 
   async listOwnEnrollments(
     accessToken: string,
-    filters: { status?: Enrollment['status']; page?: number; limit?: number } = {},
+    filters: { courseId?: number; status?: Enrollment['status']; page?: number; limit?: number } = {},
   ): Promise<Enrollment[]> {
     const { data } = await api.get<Enrollment[]>('/enrollments', {
       params: { page: 1, limit: 100, ...filters },

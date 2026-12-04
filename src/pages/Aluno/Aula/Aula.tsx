@@ -122,6 +122,7 @@ function Aula() {
     )
   }
 
+  const currentLessonId = currentLesson.id
   const moduleForLesson = modules.find((module) => module.id === currentLesson.moduleId)
   const currentIndex = lessons.findIndex((lesson) => lesson.id === currentLesson.id)
   const nextLesson = lessons[currentIndex + 1]
@@ -138,13 +139,13 @@ function Aula() {
 
   function toggleCompleted() {
     if (!accessToken || !enrollmentId || savingProgress || enrollmentStatus === 'COMPLETED') return
-    const existingProgress = progressRecords.find((progress) => progress.lessonId === currentLesson.id)
+    const existingProgress = progressRecords.find((progress) => progress.lessonId === currentLessonId)
 
     setSavingProgress(true)
     setProgressError('')
     const request = existingProgress
       ? progressService.update(existingProgress.id, { completed: !isCompleted }, accessToken)
-      : progressService.create({ enrollmentId, lessonId: currentLesson.id }, accessToken)
+      : progressService.create({ enrollmentId, lessonId: currentLessonId }, accessToken)
 
     request.then(async () => {
       const [updatedProgress, updatedEnrollment] = await Promise.all([
