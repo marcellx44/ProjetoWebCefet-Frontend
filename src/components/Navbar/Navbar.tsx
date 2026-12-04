@@ -11,7 +11,7 @@ export const Navbar = () => {
             </div>
             <div className='flex items-center gap-2'>
                 <Button variant={'ghost'} nativeButton={false} render={<Link to="/login" />}>Entrar</Button>
-                <Button>Criar Conta</Button>
+                <Button nativeButton={false} render={<Link to="/register" />}>Criar Conta</Button>
             </div>
         </nav>
     )
