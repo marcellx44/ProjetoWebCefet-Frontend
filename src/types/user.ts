@@ -25,6 +25,8 @@ export interface CreateUserPayload {
     profileId: number
 }
 
+export type UpdateUserPayload = Partial<Omit<CreateUserPayload, 'password'>>
+
 export interface PaginatedUsers {
     data: User[]
     meta: PaginationMeta

@@ -4,15 +4,11 @@ import { ArrowRight, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
-
-interface RegisterDetails {
-  name: string
-  email: string
-  password: string
-}
+import { getAuthErrorMessage } from '@/lib/authError'
+import type { RegisterPayload } from '@/types/auth'
 
 interface RegisterFormProps {
-  onSubmit?: (details: RegisterDetails) => void | Promise<void>
+  onSubmit?: (details: RegisterPayload) => void | Promise<void>
 }
 
 export function RegisterForm({ onSubmit }: RegisterFormProps) {
@@ -44,8 +40,8 @@ export function RegisterForm({ onSubmit }: RegisterFormProps) {
     try {
       await onSubmit(details)
       setMessage('Conta criada com sucesso.')
-    } catch {
-      setError('Não foi possível criar sua conta. Tente novamente.')
+    } catch (error) {
+      setError(getAuthErrorMessage(error, 'Não foi possível criar sua conta. Tente novamente.'))
     } finally {
       setIsSubmitting(false)
     }

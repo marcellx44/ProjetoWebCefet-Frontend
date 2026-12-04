@@ -3,14 +3,11 @@ import { ArrowRight, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
-
-interface LoginCredentials {
-  email: string
-  password: string
-}
+import { getAuthErrorMessage } from '@/lib/authError'
+import type { LoginPayload } from '@/types/auth'
 
 interface LoginFormProps {
-  onSubmit?: (credentials: LoginCredentials) => void | Promise<void>
+  onSubmit?: (credentials: LoginPayload) => void | Promise<void>
   onForgotPassword?: () => void
   onCreateAccount?: () => void
 }
@@ -42,8 +39,8 @@ export function LoginForm({ onSubmit, onForgotPassword, onCreateAccount }: Login
     setIsSubmitting(true)
     try {
       await onSubmit(credentials)
-    } catch {
-      setError('Não foi possível entrar. Tente novamente.')
+    } catch (error) {
+      setError(getAuthErrorMessage(error, 'Não foi possível entrar. Tente novamente.'))
     } finally {
       setIsSubmitting(false)
     }

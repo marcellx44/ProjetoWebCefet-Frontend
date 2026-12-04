@@ -13,13 +13,13 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
 
-export function NovaAula() {
+export function NovaAula({ basePath = '/instrutor/cursos' }: { basePath?: string }) {
   const { course, createModule, createLesson } = useOutletContext<InstructorCourseContext>()
   const navigate = useNavigate()
   const { hash } = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const moduleFormRef = useRef<HTMLElement>(null)
-  const coursePath = `/instrutor/cursos/${encodeURIComponent(String(course.id))}`
+  const coursePath = `${basePath}/${encodeURIComponent(String(course.id))}`
   const editorPath = `${coursePath}/editar`
   const selectedModule = course.modules.find((module) => String(module.id) === searchParams.get('moduleId'))
   const nextModuleOrder = course.modules.reduce((last, module) => Math.max(last, module.order), 0) + 1

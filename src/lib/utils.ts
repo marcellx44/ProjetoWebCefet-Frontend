@@ -1,6 +1,5 @@
 import { createCn } from "cn/config"
 
-// Ensina ao cn que os tamanhos de texto do Figma (index.css) são font-size, não cor
 export const cn = createCn({
   extend: {
     classGroups: {

@@ -17,12 +17,15 @@ export interface CourseModule {
 }
 
 interface CourseModuleCardProps {
+  courseId?: number | string
   module: CourseModule
   defaultOpen?: boolean
   onAddLesson?: (module: CourseModule) => void
+  basePath?: string
+  allowLessonPreview?: boolean
 }
 
-export function CourseModuleCard({ module, defaultOpen = true, onAddLesson }: CourseModuleCardProps) {
+export function CourseModuleCard({ courseId, module, defaultOpen = true, onAddLesson, basePath = '/instrutor/cursos', allowLessonPreview = false }: CourseModuleCardProps) {
   const lessons = [...module.lessons].sort((first, second) => first.order - second.order)
 
   return (
@@ -52,7 +55,17 @@ export function CourseModuleCard({ module, defaultOpen = true, onAddLesson }: Co
           <Separator />
           {lessons.length > 0 ? (
             <ol aria-label={`Aulas do módulo ${module.title}`}>
-              {lessons.map((lesson) => <CourseLessonItem key={lesson.id} lesson={lesson} />)}
+              {lessons.map((lesson) => (
+                <CourseLessonItem
+                  key={lesson.id}
+                  lesson={lesson}
+                  editPath={courseId === undefined ? undefined
+                    : `${basePath}/${encodeURIComponent(String(courseId))}/aulas/${encodeURIComponent(String(lesson.id))}/editar`}
+                    viewPath={allowLessonPreview && courseId !== undefined
+                      ? `${basePath}/${encodeURIComponent(String(courseId))}/aulas/${encodeURIComponent(String(lesson.id))}`
+                      : undefined}
+                />
+              ))}
             </ol>
           ) : (
             <p className="px-4 py-4 text-body-sm text-muted-foreground">Nenhuma aula cadastrada neste módulo.</p>
