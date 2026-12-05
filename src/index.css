@@ -6,6 +6,13 @@
 
 @custom-variant dark (&:is(.dark *));
 
+@utility bg-auth-grid {
+    background-image:
+        linear-gradient(to right, color-mix(in srgb, var(--chart-2) 7%, transparent) 1px, transparent 1px),
+        linear-gradient(to bottom, color-mix(in srgb, var(--chart-2) 7%, transparent) 1px, transparent 1px);
+    background-size: --spacing(10) --spacing(10);
+}
+
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
@@ -38,6 +45,7 @@
     --color-highlight-foreground: var(--highlight-foreground);
     --color-highlight-text: var(--highlight-text);
     --color-highlight-subtle: var(--highlight-subtle);
+    --color-highlight-hover: color-mix(in oklch, var(--highlight), black 10%);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
     --color-muted-foreground: var(--muted-foreground);
