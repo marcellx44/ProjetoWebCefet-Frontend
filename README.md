@@ -95,5 +95,5 @@ src/
 - [Marcella Oliveira](https://github.com/marcellx44)
 - [Emanuel Duarte](https://github.com/Manudrel)
 - [Daniel Mota de Souza](https://github.com/DanielMdS007)
-- André De Martin Guiot
+- [André De Martin Guiot](https://github.com/andreguiot)
 - [dududs8](https://github.com/dududs8)
