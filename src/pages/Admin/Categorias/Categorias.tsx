@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Eye, Pencil, Plus, type LucideIcon } from 'lucide-react'
 import { CategoryPanel } from '@/components/CategoryPanel/CategoryPanel'
 import { DataTable, type ColunaDataTable } from '@/components/DataTable/DataTable'
@@ -11,16 +11,14 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { categoriasMock } from '@/data/categoriesMock'
-import type { Category, CreateCategoryPayload, UpdateCategoryPayload } from '@/types/category'
+import { getAuthErrorMessage } from '@/lib/authError'
+import { getAuthSession } from '@/lib/authSession'
+import { categoryService } from '@/services/categoryService'
+import type { Category, PaginatedCategories } from '@/types/category'
 
 type EstadoPainel = { modo: 'create' } | { modo: 'view' | 'edit'; id: number } | null
 
 const ITENS_POR_PAGINA = 5
-
-function ordenarCategorias(lista: readonly Category[]) {
-    return [...lista].sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
-}
 
 function criarColunasCategorias(
     onVisualizar: (categoria: Category) => void,
@@ -84,65 +82,77 @@ function criarColunasCategorias(
 }
 
 export const Categorias = () => {
-    const [categorias, setCategorias] = useState<Category[]>(() =>
-        ordenarCategorias(categoriasMock),
-    )
+    const accessToken = getAuthSession()?.tokens.accessToken
+    const [lista, setLista] = useState<PaginatedCategories>()
     const [paginaAtual, setPaginaAtual] = useState(1)
+    const [atualizacao, setAtualizacao] = useState(0)
     const [painel, setPainel] = useState<EstadoPainel>(null)
+    const [salvando, setSalvando] = useState(false)
+    const [erroLista, setErroLista] = useState('')
+    const [erroPainel, setErroPainel] = useState('')
+    const [mensagem, setMensagem] = useState('')
 
-    const totalPaginas = Math.max(1, Math.ceil(categorias.length / ITENS_POR_PAGINA))
-    const paginaSegura = Math.min(paginaAtual, totalPaginas)
-    const inicio = (paginaSegura - 1) * ITENS_POR_PAGINA
-    const categoriasPaginadas = categorias.slice(inicio, inicio + ITENS_POR_PAGINA)
+    useEffect(() => {
+        if (!accessToken) return
+
+        const controller = new AbortController()
+        categoryService.list(paginaAtual, ITENS_POR_PAGINA, controller.signal)
+            .then((resposta) => {
+                if (!controller.signal.aborted) setLista(resposta)
+            })
+            .catch((erro: unknown) => {
+                if (!controller.signal.aborted) {
+                    setErroLista(getAuthErrorMessage(erro, 'Não foi possível carregar as categorias.'))
+                }
+            })
+
+        return () => controller.abort()
+    }, [accessToken, paginaAtual, atualizacao])
 
     const categoriaSelecionada =
         painel && painel.modo !== 'create'
-            ? categorias.find((item) => item.id === painel.id) ?? null
+            ? lista?.data.find((item) => item.id === painel.id) ?? null
             : null
 
     const painelAberto = painel?.modo === 'create' || categoriaSelecionada !== null
 
     const colunasCategorias = criarColunasCategorias(
-        (categoria) => setPainel({ id: categoria.id, modo: 'view' }),
-        (categoria) => setPainel({ id: categoria.id, modo: 'edit' }),
+        (categoria) => abrirPainel({ id: categoria.id, modo: 'view' }),
+        (categoria) => abrirPainel({ id: categoria.id, modo: 'edit' }),
     )
 
-    function handleCriarCategoria(dados: CreateCategoryPayload) {
-        setCategorias((atual) => {
-            const proximoId = atual.reduce((maior, item) => Math.max(maior, item.id), 0) + 1
-            const agora = new Date().toISOString()
-
-            return ordenarCategorias([
-                ...atual,
-                {
-                    id: proximoId,
-                    name: dados.name,
-                    description: dados.description,
-                    status: 'ACTIVE',
-                    createdAt: agora,
-                    updatedAt: agora,
-                    deletedAt: null,
-                },
-            ])
-        })
-        setPainel(null)
+    function abrirPainel(proximo: EstadoPainel) {
+        if (salvando) return
+        setErroPainel('')
+        setMensagem('')
+        setPainel(proximo)
     }
 
-    function handleSalvarCategoria(id: number, dados: UpdateCategoryPayload) {
-        setCategorias((atual) =>
-            ordenarCategorias(
-                atual.map((categoria) =>
-                    categoria.id === id
-                        ? {
-                              ...categoria,
-                              ...dados,
-                              updatedAt: new Date().toISOString(),
-                          }
-                        : categoria,
-                ),
-            ),
-        )
-        setPainel(null)
+    function mudarPagina(pagina: number) {
+        if (salvando || pagina === paginaAtual) return
+        abrirPainel(null)
+        setLista(undefined)
+        setErroLista('')
+        setPaginaAtual(pagina)
+    }
+
+    async function salvarCategoria(operacao: () => Promise<Category>, sucesso: string) {
+        if (!accessToken || salvando) return
+        setSalvando(true)
+        setErroPainel('')
+
+        try {
+            await operacao()
+            setPainel(null)
+            setMensagem(sucesso)
+            setLista(undefined)
+            setErroLista('')
+            setAtualizacao((valor) => valor + 1)
+        } catch (erro) {
+            setErroPainel(getAuthErrorMessage(erro, 'Não foi possível salvar a categoria.'))
+        } finally {
+            setSalvando(false)
+        }
     }
 
     return (
@@ -151,12 +161,13 @@ export const Categorias = () => {
                 titulo="Categorias"
                 descricao="Categoria inativa impede criar ou publicar cursos nela."
                 acao={
-                    <Button type="button" onClick={() => setPainel({ modo: 'create' })}>
+                    <Button type="button" disabled={!accessToken || salvando} onClick={() => abrirPainel({ modo: 'create' })}>
                         <Plus className="size-[18px]" />
                         Nova categoria
                     </Button>
                 }
             />
+            <p role="status" className="text-body-sm empty:hidden">{mensagem}</p>
 
             <div
                 className={
@@ -168,19 +179,27 @@ export const Categorias = () => {
                 <TooltipProvider>
                     <DataTable
                         colunas={colunasCategorias}
-                        dados={categoriasPaginadas}
+                        dados={lista?.data ?? []}
                         obterChave={(categoria) => categoria.id}
-                        mensagemVazia="Nenhuma categoria encontrada."
-                        paginacao={{
-                            paginaAtual: paginaSegura,
-                            totalPaginas,
-                            onMudarPagina: setPaginaAtual,
+                        mensagemVazia={!accessToken
+                            ? 'Entre na sua conta para consultar as categorias.'
+                            : erroLista || (lista ? 'Nenhuma categoria encontrada.' : 'Carregando categorias…')}
+                        paginacao={lista && {
+                            paginaAtual: lista.meta.page,
+                            totalPaginas: lista.meta.totalPages,
+                            onMudarPagina: mudarPagina,
                         }}
                     />
                 </TooltipProvider>
 
                 {painel?.modo === 'create' && (
-                    <CategoryPanel key="create" mode="create" onCreate={handleCriarCategoria} />
+                    <CategoryPanel
+                        key="create"
+                        mode="create"
+                        saving={salvando}
+                        saveError={erroPainel}
+                        onCreate={(dados) => salvarCategoria(() => categoryService.create(dados), 'Categoria criada.')}
+                    />
                 )}
 
                 {painel && painel.modo !== 'create' && categoriaSelecionada && (
@@ -188,7 +207,9 @@ export const Categorias = () => {
                         key={`${categoriaSelecionada.id}-${painel.modo}`}
                         category={categoriaSelecionada}
                         mode={painel.modo}
-                        onSave={handleSalvarCategoria}
+                        saving={salvando}
+                        saveError={erroPainel}
+                        onSave={(id, dados) => salvarCategoria(() => categoryService.update(id, dados), 'Categoria atualizada.')}
                     />
                 )}
             </div>
