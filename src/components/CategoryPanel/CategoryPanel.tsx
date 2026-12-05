@@ -11,6 +11,8 @@ import type { Category, CreateCategoryPayload, UpdateCategoryPayload } from '@/t
 interface CategoryPanelProps {
     category?: Category
     mode?: 'view' | 'edit' | 'create'
+    saving?: boolean
+    saveError?: string
     onSave?: (id: number, payload: UpdateCategoryPayload) => void
     onCreate?: (payload: CreateCategoryPayload) => void
 }
@@ -23,6 +25,8 @@ const estiloDoCampo = 'h-11 rounded-md bg-card px-4 text-body-md md:text-body-md
 export function CategoryPanel({
     category,
     mode = 'view',
+    saving = false,
+    saveError,
     onSave,
     onCreate,
 }: CategoryPanelProps) {
@@ -44,6 +48,7 @@ export function CategoryPanel({
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
+        if (saving) return
 
         const nomeLimpo = name.trim()
         const descricaoLimpa = description.trim()
@@ -169,10 +174,12 @@ export function CategoryPanel({
                 </div>
             )}
 
+            {saveError && <p role="alert" className="text-body-sm text-destructive">{saveError}</p>}
+
             {editavel && (
-                <Button type="submit" className="w-full">
+                <Button type="submit" className="w-full" disabled={saving}>
                     <Check aria-hidden="true" className="size-4" />
-                    Salvar
+                    {saving ? 'Salvando…' : 'Salvar'}
                 </Button>
             )}
 
