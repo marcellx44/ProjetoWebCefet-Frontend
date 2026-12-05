@@ -14,17 +14,11 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { matriculasMock, nomesAlunosMock, nomesCursosMock } from '@/data/enrollmentsMock'
+import { filtrosIniciais, useMatriculas } from '@/hooks/useMatriculas'
 import { cn, obterIniciais } from '@/lib/utils'
-import type { Enrollment, EnrollmentStatus } from '@/types/enrollment'
-
-type FiltrosMatriculas = {
-    courseId: number | 'all'
-    status: EnrollmentStatus | 'all'
-}
+import type { CatalogoMatriculas, Enrollment, EnrollmentStatus, FiltrosMatriculas, StatusEditavel } from '@/types/enrollment'
 
 type AcaoMatricula = 'visualizar' | 'editar' | 'cancelar' | 'excluir'
-type StatusEditavel = Exclude<EnrollmentStatus, 'CANCELLED'>
 
 const titulosDasAcoes: Record<AcaoMatricula, string> = {
     visualizar: 'Detalhes da matrícula',
@@ -33,24 +27,16 @@ const titulosDasAcoes: Record<AcaoMatricula, string> = {
     excluir: 'Excluir matrícula',
 }
 
-const ITENS_POR_PAGINA = 6
-const filtrosIniciais: FiltrosMatriculas = { courseId: 'all', status: 'all' }
 const statusDisponiveis: EnrollmentStatus[] = ['ACTIVE', 'COMPLETED', 'CANCELLED']
 const formatarData = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' })
-const cursos = Object.entries(nomesCursosMock)
-const alunos = Object.entries(nomesAlunosMock)
-
-function correspondeAosFiltros({ courseId, status }: Enrollment, filtros: FiltrosMatriculas) {
-    return (filtros.courseId === 'all' || filtros.courseId === courseId) &&
-        (filtros.status === 'all' || filtros.status === status)
-}
-
-const colunasMatriculas: readonly ColunaDataTable<Enrollment>[] = [
+const criarColunasMatriculas = (
+    { nomesAlunos, nomesCursos }: CatalogoMatriculas,
+): readonly ColunaDataTable<Enrollment>[] => [
     {
         id: 'aluno',
         cabecalho: 'Aluno',
         renderizar: ({ userId }) => {
-            const nome = nomesAlunosMock[userId] ?? `Aluno ${userId}`
+            const nome = nomesAlunos[userId] ?? `Aluno ${userId}`
 
             return (
                 <div className="flex items-center gap-3">
@@ -72,7 +58,7 @@ const colunasMatriculas: readonly ColunaDataTable<Enrollment>[] = [
     {
         id: 'curso',
         cabecalho: 'Curso',
-        renderizar: ({ courseId }) => nomesCursosMock[courseId] ?? `Curso ${courseId}`,
+        renderizar: ({ courseId }) => nomesCursos[courseId] ?? `Curso ${courseId}`,
     },
     {
         id: 'status',
@@ -112,72 +98,53 @@ const colunasMatriculas: readonly ColunaDataTable<Enrollment>[] = [
 
 export const Matriculas = () => {
     const filtroId = useId()
-    const [matriculas, setMatriculas] = useState(matriculasMock)
+    const {
+        dados, paginacao, catalogo, catalogoDisponivel, erroCatalogo, erroLista, carregando, operando, mensagem, erroOperacao,
+        aplicarFiltros, limparFeedback, criar, editar, cancelar, excluir,
+    } = useMatriculas()
+    const { nomesAlunos, nomesCursos, alunosAtivos, cursosPublicados } = catalogo
+    const cursos = Object.entries(nomesCursos)
     const [filtros, setFiltros] = useState(filtrosIniciais)
-    const [filtrosAplicados, setFiltrosAplicados] = useState(filtrosIniciais)
-    const [paginaAtual, setPaginaAtual] = useState(1)
     const [cadastroAberto, setCadastroAberto] = useState(false)
     const [alunoId, setAlunoId] = useState<number | null>(null)
     const [cursoId, setCursoId] = useState<number | null>(null)
     const [erros, setErros] = useState<{ aluno?: string; curso?: string }>({})
-    const [mensagem, setMensagem] = useState('')
-
     const [acao, setAcao] = useState<{ tipo: AcaoMatricula; matricula: Enrollment } | null>(null)
     const [statusEdicao, setStatusEdicao] = useState<StatusEditavel>('ACTIVE')
-
-    const matriculasFiltradas = matriculas.filter((matricula) =>
-        correspondeAosFiltros(matricula, filtrosAplicados),
-    )
-    const totalPaginas = Math.max(1, Math.ceil(matriculasFiltradas.length / ITENS_POR_PAGINA))
-    const paginaVisivel = Math.min(paginaAtual, totalPaginas)
-    const inicio = (paginaVisivel - 1) * ITENS_POR_PAGINA
-
     const confirmacao = acao?.tipo === 'cancelar' || acao?.tipo === 'excluir' ? acao : null
-    const alunoDaAcao = acao ? nomesAlunosMock[acao.matricula.userId] ?? `Aluno ${acao.matricula.userId}` : ''
-    const cursoDaAcao = acao ? nomesCursosMock[acao.matricula.courseId] ?? `Curso ${acao.matricula.courseId}` : ''
+    const alunoDaAcao = acao ? nomesAlunos[acao.matricula.userId] ?? `Aluno ${acao.matricula.userId}` : ''
+    const cursoDaAcao = acao ? nomesCursos[acao.matricula.courseId] ?? `Curso ${acao.matricula.courseId}` : ''
 
     function abrirAcao(tipo: AcaoMatricula, matricula: Enrollment) {
         if (tipo === 'editar' && matricula.status !== 'CANCELLED') {
             setStatusEdicao(matricula.status)
         }
 
-        setMensagem('')
+        limparFeedback()
         setAcao({ tipo, matricula })
     }
 
-    function salvarEdicao(event: SubmitEvent<HTMLFormElement>) {
+    async function salvarEdicao(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
-        if (acao?.tipo === 'editar') {
-            executarAcao(Number(new FormData(event.currentTarget).get('progresso')))
-        }
+        if (acao?.tipo !== 'editar') return
+
+        const concluiu = await editar(acao.matricula.id, {
+            status: statusEdicao,
+            progress: Number(new FormData(event.currentTarget).get('progresso')),
+        })
+
+        if (concluiu) setAcao(null)
     }
 
-    function executarAcao(progress?: number) {
-        if (!acao || acao.tipo === 'visualizar') return
+    async function confirmarAcao() {
+        if (!confirmacao) return
 
-        const { matricula, tipo } = acao
-        const agora = new Date().toISOString()
-
-        if (tipo === 'excluir') {
-            setMatriculas((atuais) => atuais.filter(({ id }) => id !== matricula.id))
-            setMensagem('Matrícula excluída.')
-        } else {
-            const alteracoes = tipo === 'cancelar'
-                ? { status: 'CANCELLED' as const, deletedAt: agora }
-                : { status: statusEdicao, progress: progress ?? matricula.progress }
-
-            setMatriculas((atuais) => atuais.map((item) => (
-                item.id === matricula.id ? { ...item, ...alteracoes, updatedAt: agora } : item
-            )))
-            setMensagem(tipo === 'cancelar' ? 'Matrícula cancelada.' : 'Matrícula atualizada.')
-        }
-
-        setPaginaAtual(paginaVisivel)
-        setAcao(null)
+        const operacao = confirmacao.tipo === 'cancelar' ? cancelar : excluir
+        if (await operacao(confirmacao.matricula.id)) setAcao(null)
     }
 
     const colunas: readonly ColunaDataTable<Enrollment>[] = [
-        ...colunasMatriculas,
+        ...criarColunasMatriculas(catalogo),
         {
             id: 'acoes',
             cabecalho: 'Ações',
@@ -222,23 +189,18 @@ export const Matriculas = () => {
         },
     ]
 
-    function aplicarFiltros() {
-        setFiltrosAplicados(filtros)
-        setPaginaAtual(1)
-        setMensagem('')
-    }
-
     function alterarCadastro(aberto: boolean) {
+        if (operando) return
         setCadastroAberto(aberto)
         if (aberto) {
             setAlunoId(null)
             setCursoId(null)
             setErros({})
-            setMensagem('')
+            limparFeedback()
         }
     }
 
-    function cadastrarMatricula(event: SubmitEvent<HTMLFormElement>) {
+    async function cadastrarMatricula(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
 
         if (alunoId === null || cursoId === null) {
@@ -249,36 +211,7 @@ export const Matriculas = () => {
             return
         }
 
-        const jaMatriculado = matriculas.some(({ userId, courseId, status, deletedAt }) =>
-            userId === alunoId && courseId === cursoId && deletedAt === null &&
-            (status === 'ACTIVE' || status === 'COMPLETED'),
-        )
-        if (jaMatriculado) {
-            setErros({ curso: 'O aluno já tem uma matrícula ativa ou concluída neste curso.' })
-            return
-        }
-
-        const agora = new Date().toISOString()
-        const novaMatricula: Enrollment = {
-            id: matriculas.reduce((maior, matricula) => Math.max(maior, matricula.id), 0) + 1,
-            userId: alunoId,
-            courseId: cursoId,
-            status: 'ACTIVE',
-            progress: 0,
-            createdAt: agora,
-            updatedAt: agora,
-            deletedAt: null,
-        }
-
-        setMatriculas([...matriculas, novaMatricula])
-        setCadastroAberto(false)
-
-        if (correspondeAosFiltros(novaMatricula, filtrosAplicados)) {
-            setPaginaAtual(Math.ceil((matriculasFiltradas.length + 1) / ITENS_POR_PAGINA))
-            setMensagem('Matrícula criada com sucesso.')
-        } else {
-            setMensagem('Matrícula criada. Para vê-la, ajuste os filtros atuais.')
-        }
+        if (await criar(alunoId, cursoId)) setCadastroAberto(false)
     }
 
     return (
@@ -288,7 +221,7 @@ export const Matriculas = () => {
                     titulo="Matrículas"
                     descricao="Matricule alunos, atualize status e progresso ou cancele matrículas."
                     acao={
-                        <DialogTrigger render={<Button type="button" />}>
+                        <DialogTrigger render={<Button type="button" disabled={!catalogoDisponivel || carregando || Boolean(erroLista)} />}>
                             <Plus aria-hidden="true" className="size-[18px]" />
                             Nova matrícula
                         </DialogTrigger>
@@ -307,40 +240,42 @@ export const Matriculas = () => {
                                         value={alunoId}
                                         onValueChange={(value) => {
                                             setAlunoId(value)
+                                            limparFeedback()
                                             setErros((atuais) => ({ ...atuais, aluno: undefined, curso: undefined }))
                                         }}
                                     >
                                         <SelectTrigger {...control} className="h-11 aria-invalid:border-destructive">
                                             <SelectValue>
-                                                {(value) => typeof value === 'number' ? nomesAlunosMock[value] : 'Selecione um aluno'}
+                                                {(value) => typeof value === 'number' ? nomesAlunos[value] : 'Selecione um aluno'}
                                             </SelectValue>
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {alunos.map(([id, nome]) => (
-                                                <SelectItem key={id} value={Number(id)}>{nome}</SelectItem>
+                                            {alunosAtivos.map((id) => (
+                                                <SelectItem key={id} value={id}>{nomesAlunos[id]}</SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>
                                 )}
                             </FormField>
 
-                            <FormField id={`${filtroId}-curso-cadastro`} label="Curso" error={erros.curso}>
+                            <FormField id={`${filtroId}-curso-cadastro`} label="Curso" error={erros.curso || erroOperacao}>
                                 {(control) => (
                                     <Select<number>
                                         value={cursoId}
                                         onValueChange={(value) => {
                                             setCursoId(value)
+                                            limparFeedback()
                                             setErros((atuais) => ({ ...atuais, curso: undefined }))
                                         }}
                                     >
                                         <SelectTrigger {...control} className="h-11 aria-invalid:border-destructive">
                                             <SelectValue>
-                                                {(value) => typeof value === 'number' ? nomesCursosMock[value] : 'Selecione um curso'}
+                                                {(value) => typeof value === 'number' ? nomesCursos[value] : 'Selecione um curso'}
                                             </SelectValue>
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {cursos.map(([id, nome]) => (
-                                                <SelectItem key={id} value={Number(id)}>{nome}</SelectItem>
+                                            {cursosPublicados.map((id) => (
+                                                <SelectItem key={id} value={id}>{nomesCursos[id]}</SelectItem>
                                             ))}
                                         </SelectContent>
                                     </Select>
@@ -349,15 +284,16 @@ export const Matriculas = () => {
                         </DialogBody>
                         <DialogFooter className="justify-end">
                             <DialogClose render={<Button type="button" variant="outline" />}>Cancelar</DialogClose>
-                            <Button type="submit">Matricular</Button>
+                            <Button type="submit" disabled={carregando || operando}>Matricular</Button>
                         </DialogFooter>
                     </form>
                 </DialogContent>
             </Dialog>
 
             <p role="status" className="text-body-sm text-foreground empty:hidden">{mensagem}</p>
+            {erroCatalogo && <p role="alert" className="text-body-sm text-destructive">{erroCatalogo}</p>}
 
-            <FilterBar ariaLabel="Filtros de matrículas" onFilter={aplicarFiltros}>
+            <FilterBar ariaLabel="Filtros de matrículas" onFilter={() => aplicarFiltros(filtros)}>
                 <div>
                     <label className="sr-only" htmlFor={`${filtroId}-curso`}>Curso</label>
                     <Select<FiltrosMatriculas['courseId']>
@@ -368,7 +304,7 @@ export const Matriculas = () => {
                     >
                         <SelectTrigger id={`${filtroId}-curso`} className="h-11 bg-card px-4 text-body-md">
                             <SelectValue>
-                                {(value) => `Curso: ${typeof value === 'number' ? nomesCursosMock[value] ?? value : 'todos'}`}
+                                {(value) => `Curso: ${typeof value === 'number' ? nomesCursos[value] ?? value : 'todos'}`}
                             </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
@@ -405,10 +341,10 @@ export const Matriculas = () => {
 
             <DataTable
                 colunas={colunas}
-                dados={matriculasFiltradas.slice(inicio, inicio + ITENS_POR_PAGINA)}
+                dados={dados}
                 obterChave={(matricula) => matricula.id}
-                mensagemVazia="Nenhuma matrícula encontrada."
-                paginacao={{ paginaAtual: paginaVisivel, totalPaginas, onMudarPagina: setPaginaAtual }}
+                mensagemVazia={erroLista || (carregando ? 'Carregando matrículas…' : 'Nenhuma matrícula encontrada.')}
+                paginacao={paginacao}
             />
 
             {confirmacao && (
@@ -418,13 +354,15 @@ export const Matriculas = () => {
                         ? `O aluno perde o acesso às aulas de “${cursoDaAcao}”.`
                         : 'A matrícula cancelada será removida da lista.'}
                     rotuloConfirmacao={titulosDasAcoes[confirmacao.tipo]}
+                    operando={operando}
+                    erro={erroOperacao}
                     onVoltar={() => setAcao(null)}
-                    onConfirmar={() => executarAcao()}
+                    onConfirmar={confirmarAcao}
                 />
             )}
 
             <Dialog open={acao !== null && !confirmacao} onOpenChange={(aberto) => {
-                if (!aberto) setAcao(null)
+                if (!aberto && !operando) setAcao(null)
             }}>
                 {acao && !confirmacao && (
                     <DialogContent>
@@ -486,13 +424,14 @@ export const Matriculas = () => {
                                         </FormField>
                                     </>
                                 )}
+                                {erroOperacao && <p role="alert" className="text-body-sm text-destructive">{erroOperacao}</p>}
                             </DialogBody>
                             <DialogFooter className="justify-end">
                                 <DialogClose render={<Button type="button" variant="outline" />}>
                                     {acao.tipo === 'visualizar' ? 'Fechar' : 'Voltar'}
                                 </DialogClose>
                                 {acao.tipo === 'editar' && (
-                                    <Button type="submit">
+                                    <Button type="submit" disabled={operando}>
                                         Salvar
                                     </Button>
                                 )}
