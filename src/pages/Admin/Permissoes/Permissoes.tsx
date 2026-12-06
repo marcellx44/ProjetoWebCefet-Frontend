@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type SubmitEvent } from 'react'
 import { isAxiosError } from 'axios'
-import { Check } from 'lucide-react'
+import { Check, Pencil, Trash2 } from 'lucide-react'
+import { ConfirmarAcaoDialog } from '@/components/ConfirmarAcaoDialog/ConfirmarAcaoDialog'
 import { DataTable, type ColunaDataTable } from '@/components/DataTable/DataTable'
 import { FilterBar } from '@/components/FilterBar/FilterBar'
 import { FormField } from '@/components/FormField/FormField'
@@ -29,6 +30,7 @@ import {
 } from '@/types/permission'
 
 type FiltroRecurso = PermissionResource | 'all'
+type ConsultaPermissoes = { page: number; recurso: FiltroRecurso }
 
 const ITENS_POR_PAGINA = 6
 
@@ -44,7 +46,7 @@ const estiloDoCampo = 'h-11 rounded-md bg-card px-4 text-body-md md:text-body-md
 const estiloDeErro =
     'aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20'
 
-const colunasPermissoes: readonly ColunaDataTable<Permission>[] = [
+const colunasCatalogo: readonly ColunaDataTable<Permission>[] = [
     {
         id: 'nome',
         cabecalho: 'Nome',
@@ -69,16 +71,22 @@ export const Permissoes = () => {
     const accessToken = getAuthSession()?.tokens.accessToken
     const [lista, setLista] = useState<PaginatedPermissions>()
     const [recursoSelecionado, setRecursoSelecionado] = useState<FiltroRecurso>('all')
-    const [consulta, setConsulta] = useState<{ page: number; recurso: FiltroRecurso }>({ page: 1, recurso: 'all' })
-    const [confirmacao, setConfirmacao] = useState<Permission>()
+    const [consulta, setConsulta] = useState<ConsultaPermissoes>({ page: 1, recurso: 'all' })
+    const [confirmacao, setConfirmacao] = useState<{ titulo: string; mensagem: string; recurso?: PermissionResource }>()
     const [erroLista, setErroLista] = useState('')
-    const [erroCadastro, setErroCadastro] = useState('')
-    const [criando, setCriando] = useState(false)
+    const [erroFormulario, setErroFormulario] = useState('')
+    const [erroExclusao, setErroExclusao] = useState('')
+    const [operando, setOperando] = useState(false)
+    const [editando, setEditando] = useState<Permission | null>(null)
+    const [permissaoParaExcluir, setPermissaoParaExcluir] = useState<Permission | null>(null)
     const formularioId = useId()
     const [name, setName] = useState('')
     const [resource, setResource] = useState<PermissionResource | null>(null)
     const [description, setDescription] = useState('')
     const [erros, setErros] = useState<ErrosDosCampos>({})
+    const tituloFormulario = editando ? 'Editar permissão' : 'Nova permissão'
+    const semAlteracoes = editando !== null && name.trim() === editando.name
+        && resource === editando.resource && description.trim() === editando.description
 
     useEffect(() => {
         if (!accessToken) return
@@ -90,7 +98,12 @@ export const Permissoes = () => {
             resource: consulta.recurso === 'all' ? undefined : consulta.recurso,
         }, controller.signal)
             .then((resposta) => {
-                if (!controller.signal.aborted) setLista(resposta)
+                if (controller.signal.aborted) return
+                if (resposta.meta.totalPages < consulta.page) {
+                    setConsulta({ ...consulta, page: resposta.meta.totalPages })
+                    return
+                }
+                setLista(resposta)
             })
             .catch((erro: unknown) => {
                 if (!controller.signal.aborted) {
@@ -101,14 +114,14 @@ export const Permissoes = () => {
         return () => controller.abort()
     }, [accessToken, consulta])
 
-    function consultar(page: number, recurso: FiltroRecurso) {
+    function consultar(novaConsulta?: ConsultaPermissoes) {
         setLista(undefined)
         setErroLista('')
-        setConsulta({ page, recurso })
+        setConsulta((atual) => novaConsulta ?? { ...atual })
     }
 
     function handleFiltrar() {
-        consultar(1, recursoSelecionado)
+        consultar({ page: 1, recurso: recursoSelecionado })
         setConfirmacao(undefined)
     }
 
@@ -116,11 +129,20 @@ export const Permissoes = () => {
         setErros((atual) => ({ ...atual, [campo]: undefined }))
     }
 
-    async function handleCriarPermissao(event: SubmitEvent<HTMLFormElement>) {
+    function preencherFormulario(permissao: Permission | null) {
+        setEditando(permissao)
+        setName(permissao?.name ?? '')
+        setResource(permissao?.resource ?? null)
+        setDescription(permissao?.description ?? '')
+        setErros({})
+        setErroFormulario('')
+    }
+
+    async function salvarPermissao(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
-        if (!accessToken || criando) return
+        if (!accessToken || operando || semAlteracoes) return
         setConfirmacao(undefined)
-        setErroCadastro('')
+        setErroFormulario('')
 
         const nomeLimpo = name.trim()
         const descricaoLimpa = description.trim()
@@ -130,7 +152,7 @@ export const Permissoes = () => {
             novosErros.name = 'O nome é obrigatório.'
         } else if (nomeLimpo.length > 150) {
             novosErros.name = 'Use no máximo 150 caracteres.'
-        } else if (!formatoPermissao.test(nomeLimpo)) {
+        } else if (nomeLimpo !== editando?.name && !formatoPermissao.test(nomeLimpo)) {
             novosErros.name = 'Use o formato recurso:ação (ex: courses:create).'
         }
 
@@ -154,27 +176,96 @@ export const Permissoes = () => {
             return
         }
 
-        setCriando(true)
+        setOperando(true)
         try {
-            const permissao = await permissionService.create({ name: nomeLimpo, resource, description: descricaoLimpa })
-            setConfirmacao(permissao)
-            setName('')
-            setResource(null)
-            setDescription('')
-            setLista(undefined)
-            setErroLista('')
-            setConsulta((atual) => ({ ...atual }))
+            const permissao = editando
+                ? await permissionService.update(editando.id, {
+                    name: nomeLimpo === editando.name ? undefined : nomeLimpo,
+                    resource: resource === editando.resource ? undefined : resource,
+                    description: descricaoLimpa === editando.description ? undefined : descricaoLimpa,
+                })
+                : await permissionService.create({ name: nomeLimpo, resource, description: descricaoLimpa })
+            setConfirmacao({
+                titulo: editando ? 'Permissão atualizada' : 'Permissão criada',
+                mensagem: `Permissão ${permissao.name} ${editando ? 'atualizada' : 'adicionada ao catálogo'}.`,
+                recurso: permissao.resource,
+            })
+            preencherFormulario(null)
+            consultar()
         } catch (erro) {
-            const mensagem = getAuthErrorMessage(erro, 'Não foi possível criar a permissão.')
             if (isAxiosError(erro) && erro.response?.status === 409) {
                 setErros({ name: getAuthErrorMessage(erro, 'Já existe uma permissão com esse nome.') })
             } else {
-                setErroCadastro(mensagem)
+                setErroFormulario(getAuthErrorMessage(erro, 'Não foi possível salvar a permissão.'))
             }
         } finally {
-            setCriando(false)
+            setOperando(false)
         }
     }
+
+    async function excluirPermissao() {
+        if (!accessToken || operando || !permissaoParaExcluir) return
+
+        setOperando(true)
+        setErroExclusao('')
+        try {
+            await permissionService.delete(permissaoParaExcluir.id)
+            if (editando?.id === permissaoParaExcluir.id) preencherFormulario(null)
+            setPermissaoParaExcluir(null)
+            setConfirmacao({
+                titulo: 'Permissão excluída',
+                mensagem: `Permissão ${permissaoParaExcluir.name} removida do catálogo.`,
+            })
+            consultar()
+        } catch (erro) {
+            setErroExclusao(getAuthErrorMessage(erro, 'Não foi possível excluir a permissão.'))
+        } finally {
+            setOperando(false)
+        }
+    }
+
+    const colunasPermissoes: readonly ColunaDataTable<Permission>[] = [
+        ...colunasCatalogo,
+        {
+            id: 'acoes',
+            cabecalho: 'Ações',
+            classeCelula: 'text-right',
+            renderizar: (permissao) => (
+                <div className="flex justify-end gap-1">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Editar permissão ${permissao.name}`}
+                        title="Editar permissão"
+                        disabled={operando}
+                        onClick={() => {
+                            setConfirmacao(undefined)
+                            preencherFormulario(permissao)
+                            document.getElementById(`${formularioId}-name`)?.focus()
+                        }}
+                    >
+                        <Pencil aria-hidden="true" className="size-4" />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Excluir permissão ${permissao.name}`}
+                        title="Excluir permissão"
+                        disabled={operando}
+                        onClick={() => {
+                            setConfirmacao(undefined)
+                            setErroExclusao('')
+                            setPermissaoParaExcluir(permissao)
+                        }}
+                    >
+                        <Trash2 aria-hidden="true" className="size-4" />
+                    </Button>
+                </div>
+            ),
+        },
+    ]
 
     return (
         <>
@@ -186,11 +277,11 @@ export const Permissoes = () => {
             {confirmacao && (
                 <Alert role="status">
                     <Check aria-hidden="true" />
-                    <AlertTitle>Permissão criada</AlertTitle>
+                    <AlertTitle>{confirmacao.titulo}</AlertTitle>
                     <AlertDescription>
-                        {consulta.recurso === 'all' || consulta.recurso === confirmacao.resource
-                            ? `Permissão ${confirmacao.name} adicionada ao catálogo.`
-                            : `Permissão ${confirmacao.name} (${confirmacao.resource}) adicionada ao catálogo, mas fora do filtro atual (${consulta.recurso}).`}
+                        {confirmacao.mensagem}
+                        {confirmacao.recurso && consulta.recurso !== 'all' && consulta.recurso !== confirmacao.recurso
+                            && ` O recurso ${confirmacao.recurso} está fora do filtro atual.`}
                     </AlertDescription>
                 </Alert>
             )}
@@ -238,20 +329,20 @@ export const Permissoes = () => {
                         paginacao={lista && {
                             paginaAtual: lista.meta.page,
                             totalPaginas: lista.meta.totalPages,
-                            onMudarPagina: (pagina) => consultar(pagina, consulta.recurso),
+                            onMudarPagina: (page) => consultar({ ...consulta, page }),
                         }}
                     />
                 </div>
 
                 <Card className="gap-5 rounded-xl border border-border p-6 ring-0">
                     <form
-                        aria-label="Nova permissão"
+                        aria-label={tituloFormulario}
                         noValidate
-                        onSubmit={handleCriarPermissao}
+                        onSubmit={salvarPermissao}
                         className="flex flex-col gap-5"
                     >
                         <p className="font-mono text-mono-label uppercase text-muted-foreground">
-                            // Nova permissão
+                            {tituloFormulario}
                         </p>
 
                         <FormField
@@ -264,7 +355,7 @@ export const Permissoes = () => {
                                 <Input
                                     {...control}
                                     name="name"
-                                    disabled={criando}
+                                    disabled={operando}
                                     placeholder="certificates:revoke"
                                     className={estiloDoCampo}
                                     value={name}
@@ -284,7 +375,7 @@ export const Permissoes = () => {
                             {(control) => (
                                 <Select<PermissionResource>
                                     name="resource"
-                                    disabled={criando}
+                                    disabled={operando}
                                     value={resource}
                                     items={opcoesDeRecurso}
                                     onValueChange={(value) => {
@@ -318,7 +409,7 @@ export const Permissoes = () => {
                                 <Textarea
                                     {...control}
                                     name="description"
-                                    disabled={criando}
+                                    disabled={operando}
                                     placeholder="Revogar certificados emitidos"
                                     className="bg-card"
                                     value={description}
@@ -330,17 +421,36 @@ export const Permissoes = () => {
                             )}
                         </FormField>
 
-                        {erroCadastro && <p role="alert" className="text-body-sm text-destructive">{erroCadastro}</p>}
+                        {erroFormulario && <p role="alert" className="text-body-sm text-destructive">{erroFormulario}</p>}
 
-                        <Button type="submit" className="w-full" disabled={!accessToken || criando}>
+                        <Button type="submit" className="w-full" disabled={!accessToken || operando || semAlteracoes}>
                             <Check aria-hidden="true" className="size-4" />
-                            {criando ? 'Criando…' : 'Criar permissão'}
+                            {operando && !permissaoParaExcluir ? 'Salvando…' : editando ? 'Salvar alterações' : 'Criar permissão'}
                         </Button>
+                        {editando && (
+                            <Button type="button" variant="outline" disabled={operando} onClick={() => preencherFormulario(null)}>
+                                Cancelar edição
+                            </Button>
+                        )}
 
-                        <p className="font-mono text-mono-sm text-muted-foreground">POST /permissions</p>
+                        <p className="font-mono text-mono-sm text-muted-foreground">
+                            {editando ? `PATCH /permissions/${editando.id}` : 'POST /permissions'}
+                        </p>
                     </form>
                 </Card>
             </div>
+
+            {permissaoParaExcluir && (
+                <ConfirmarAcaoDialog
+                    titulo={`Excluir a permissão ${permissaoParaExcluir.name}?`}
+                    descricao="A permissão será removida do catálogo."
+                    rotuloConfirmacao="Excluir permissão"
+                    operando={operando}
+                    erro={erroExclusao}
+                    onVoltar={() => setPermissaoParaExcluir(null)}
+                    onConfirmar={excluirPermissao}
+                />
+            )}
         </>
     )
 }
