@@ -30,6 +30,8 @@ export interface CreatePermissionPayload {
     description: string
 }
 
+export type UpdatePermissionPayload = Partial<CreatePermissionPayload>
+
 export interface PaginatedPermissions {
     data: Permission[]
     meta: PaginationMeta

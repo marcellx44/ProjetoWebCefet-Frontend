@@ -13,6 +13,10 @@ export interface Profile {
     deletedAt: string | null
 }
 
+export interface ProfileDetail extends Profile {
+    permissions: string[]
+}
+
 export interface PaginationMeta {
     total: number
     page: number

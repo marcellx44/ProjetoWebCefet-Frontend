@@ -19,4 +19,8 @@ export const categoryService = {
         const { data } = await api.patch<Category>(`/categories/${id}`, payload)
         return data
     },
+
+    async delete(id: number): Promise<void> {
+        await api.delete(`/categories/${id}`)
+    },
 }

@@ -6,6 +6,7 @@ import { Forbidden } from './pages/Forbidden/Forbidden.tsx'
 import { AppLayout } from './layouts/AppLayout.tsx'
 
 import { Perfis } from './pages/Admin/Perfis/Perfis.tsx'
+import { PermissoesPerfil } from './pages/Admin/PermissoesPerfil/PermissoesPerfil.tsx'
 import { Painel as AdminPainel } from './pages/Admin/Painel/Painel.tsx'
 import { Usuarios } from './pages/Admin/Usuarios/Usuarios.tsx'
 import { Categorias } from './pages/Admin/Categorias/Categorias.tsx'
@@ -133,6 +134,10 @@ export const router = createBrowserRouter([
       {
         path: '/admin/perfis',
         element: <Perfis />,
+      },
+      {
+        path: '/admin/perfis/:id',
+        element: <PermissoesPerfil />,
       },
       {
         path: '/admin/usuarios',
