@@ -103,7 +103,8 @@ function Avaliacoes() {
                       {assessments.map((assessment) => {
                         const passed = assessment.attempts.some((attempt) => attempt.isApproved)
                         const limitReached = assessment.attempts.length >= assessment.maxAttempts
-                        const situation = passed ? 'APROVADA' : limitReached ? 'LIMITE ATINGIDO' : 'PENDENTE'
+                        const pending = assessment.attempts.some((attempt) => attempt.score === null)
+                        const situation = passed ? 'APROVADA' : limitReached && !pending ? 'LIMITE ATINGIDO' : 'PENDENTE'
                         return (
                           <TableRow key={assessment.id} className="hover:bg-transparent">
                             <TableCell className="h-11 whitespace-nowrap border-b border-border px-[11px] text-[10px]">{assessment.title}</TableCell>

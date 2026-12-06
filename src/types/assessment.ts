@@ -14,10 +14,27 @@ export interface AssessmentAttempt {
   id: number
   enrollmentId: number
   assessmentId: number
-  score: number
-  isApproved: boolean
+  score: number | string | null
+  isApproved: boolean | null
   attemptNumber: number
   createdAt: string
+}
+
+export interface AssessmentQuestion {
+  id: number
+  question: string
+  type: 'MULTIPLE_CHOICE' | 'DISCURSIVE'
+  options: { id: number; description: string }[]
+}
+
+export interface AssessmentAnswer {
+  assessmentQuestionId: number
+  optionId: number | null
+  answer: string | null
+}
+
+export interface AssessmentAttemptDetails extends AssessmentAttempt {
+  answers: AssessmentAnswer[]
 }
 
 export type AssessmentFormValues = Pick<Assessment,
