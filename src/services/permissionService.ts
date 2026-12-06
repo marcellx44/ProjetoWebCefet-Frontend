@@ -1,4 +1,4 @@
-import api from './api'
+import api from '@/lib/api'
 import { authHeaders } from '@/lib/authHeaders'
 import type { CreatePermissionPayload, PaginatedPermissions, Permission, PermissionResource } from '@/types/permission'
 

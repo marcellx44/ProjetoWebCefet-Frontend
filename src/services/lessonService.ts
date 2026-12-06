@@ -1,4 +1,4 @@
-import api from './api'
+import api from '@/lib/api'
 import { mapLesson } from '@/data/lessonMapper'
 import type {
   CreateLessonPayload,

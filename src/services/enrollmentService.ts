@@ -1,4 +1,4 @@
-import api from './api'
+import api from '@/lib/api'
 import type { CatalogoMatriculas, Enrollment, EnrollmentChanges } from '@/types/enrollment'
 import type { User } from '@/types/user'
 

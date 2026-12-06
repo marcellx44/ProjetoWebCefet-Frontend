@@ -1,4 +1,4 @@
-import api from './api'
+import api from '@/lib/api'
 import { authHeaders } from '@/lib/authHeaders'
 import type { Certificate, CreateCertificatePayload, PaginatedCertificates } from '@/types/certificate'
 import type { User } from '@/types/user'
