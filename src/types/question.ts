@@ -2,21 +2,22 @@ import type { Assessment } from './assessment'
 
 export interface QuestionOption {
   id: number
-  text: string
+  description: string
   isCorrect: boolean
 }
 
 export interface Question {
   id: number
   assessmentId: Assessment['id']
-  statement: string
-  order: number
+  question: string
+  type: 'MULTIPLE_CHOICE' | 'DISCURSIVE'
+  correctAnswer: string | null
   options: QuestionOption[]
 }
 
-export interface SaveQuestionsPayload {
-  questions: {
-    statement: string
-    options: Pick<QuestionOption, 'text' | 'isCorrect'>[]
-  }[]
+export interface SaveQuestionPayload {
+  question: string
+  type: 'MULTIPLE_CHOICE' | 'DISCURSIVE'
+  correctAnswer?: string | null
+  options?: Pick<QuestionOption, 'description' | 'isCorrect'>[]
 }
