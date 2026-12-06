@@ -10,12 +10,13 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { getAuthErrorMessage } from "@/lib/authError"
+import { EditarUsuarioDialog } from "@/components/EditarUsuarioDialog/EditarUsuarioDialog"
+import { VisualizarUsuarioDialog } from "@/components/VisualizarUsuarioDialog/VisualizarUsuarioDialog"
+import { useAdminPanel } from "@/hooks/useAdminPanel"
 import { obterIniciais } from "@/lib/utils"
-import { adminPanelService, type AdminPanelSummary } from "@/services/adminPanelService"
+import type { AdminPanelSummary } from "@/services/adminPanelService"
 import type { User } from "@/types/user"
 import { Award, Eye, KeyRound, Pencil, Shield, Tag, type LucideIcon } from "lucide-react"
-import { useEffect, useState } from "react"
 
 interface ConfigCardResumo {
     chave: keyof AdminPanelSummary
@@ -30,99 +31,82 @@ const cardsResumo: readonly ConfigCardResumo[] = [
     { chave: "certificates", titulo: "Certificados", icone: Award },
 ]
 
-const acoesUsuario: readonly { rotulo: string; icone: LucideIcon }[] = [
-    { rotulo: "Visualizar", icone: Eye },
-    { rotulo: "Editar", icone: Pencil },
-]
+function criarColunasUsuariosRecentes(
+    onVisualizar: (usuario: User) => void,
+    onEditar: (usuario: User) => void,
+    edicaoDisponivel: boolean,
+): readonly ColunaDataTable<User>[] {
+    const acoesUsuario = [
+        { rotulo: "Visualizar", icone: Eye, onAction: onVisualizar, disabled: false },
+        { rotulo: "Editar", icone: Pencil, onAction: onEditar, disabled: !edicaoDisponivel },
+    ]
 
-const colunasUsuariosRecentes: readonly ColunaDataTable<User>[] = [
-    {
-        id: "usuario",
-        cabecalho: "Usuário",
-        renderizar: (usuario) => (
-            <div className="flex items-center gap-3">
-                <Avatar size="lg" className="rounded-lg after:hidden">
-                    <AvatarFallback className="rounded-lg bg-chart-3 text-label-sm text-accent-foreground">
-                        {obterIniciais(usuario.name)}
-                    </AvatarFallback>
-                </Avatar>
-                <div className="flex flex-col">
-                    <span className="text-label-md text-foreground">{usuario.name}</span>
-                    <span className="font-mono text-mono-sm text-muted-foreground">{usuario.email}</span>
+    return [
+        {
+            id: "usuario",
+            cabecalho: "Usuário",
+            renderizar: (usuario) => (
+                <div className="flex items-center gap-3">
+                    <Avatar size="lg" className="rounded-lg after:hidden">
+                        <AvatarFallback className="rounded-lg bg-chart-3 text-label-sm text-accent-foreground">
+                            {obterIniciais(usuario.name)}
+                        </AvatarFallback>
+                    </Avatar>
+                    <div className="flex flex-col">
+                        <span className="text-label-md text-foreground">{usuario.name}</span>
+                        <span className="font-mono text-mono-sm text-muted-foreground">{usuario.email}</span>
+                    </div>
                 </div>
-            </div>
-        ),
-    },
-    {
-        id: "perfil",
-        cabecalho: "Perfil",
-        renderizar: (usuario) => <StatusBadge status={usuario.profile.role} />,
-    },
-    {
-        id: "status",
-        cabecalho: "Status",
-        renderizar: (usuario) => <StatusBadge status={usuario.status} />,
-    },
-    {
-        id: "acoes",
-        cabecalho: "Ações",
-        classeCelula: "text-right",
-        renderizar: (usuario) => (
-            <div className="flex items-center justify-end gap-2">
-                {acoesUsuario.map(({ rotulo, icone: Icone }) => (
-                    <Tooltip key={rotulo}>
-                        <TooltipTrigger
-                            render={
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label={`${rotulo} usuário ${usuario.name}`}
-                                />
-                            }
-                        >
-                            <Icone aria-hidden="true" className="size-4 text-muted-foreground" />
-                        </TooltipTrigger>
-                        <TooltipContent>{rotulo}</TooltipContent>
-                    </Tooltip>
-                ))}
-            </div>
-        ),
-    },
-]
+            ),
+        },
+        {
+            id: "perfil",
+            cabecalho: "Perfil",
+            renderizar: (usuario) => <StatusBadge status={usuario.profile.role} />,
+        },
+        {
+            id: "status",
+            cabecalho: "Status",
+            renderizar: (usuario) => <StatusBadge status={usuario.status} />,
+        },
+        {
+            id: "acoes",
+            cabecalho: "Ações",
+            classeCelula: "text-right",
+            renderizar: (usuario) => (
+                <div className="flex items-center justify-end gap-2">
+                    {acoesUsuario.map(({ rotulo, icone: Icone, onAction, disabled }) => (
+                        <Tooltip key={rotulo}>
+                            <TooltipTrigger
+                                render={
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={`${rotulo} usuário ${usuario.name}`}
+                                        disabled={disabled}
+                                        onClick={() => onAction(usuario)}
+                                    />
+                                }
+                            >
+                                <Icone aria-hidden="true" className="size-4 text-muted-foreground" />
+                            </TooltipTrigger>
+                            <TooltipContent>{rotulo}</TooltipContent>
+                        </Tooltip>
+                    ))}
+                </div>
+            ),
+        },
+    ]
+}
 
 export const Painel = () => {
-    const [resumo, setResumo] = useState<AdminPanelSummary>()
-    const [usuarios, setUsuarios] = useState<User[]>()
-    const [erroResumo, setErroResumo] = useState("")
-    const [erroUsuarios, setErroUsuarios] = useState("")
-
-    useEffect(() => {
-        const controller = new AbortController()
-        const { signal } = controller
-
-        adminPanelService.getSummary(signal)
-            .then((dados) => {
-                if (!signal.aborted) setResumo(dados)
-            })
-            .catch((erro: unknown) => {
-                if (!signal.aborted) {
-                    setErroResumo(getAuthErrorMessage(erro, "Não foi possível carregar os totais."))
-                }
-            })
-
-        adminPanelService.listRecentUsers(signal)
-            .then((dados) => {
-                if (!signal.aborted) setUsuarios(dados)
-            })
-            .catch((erro: unknown) => {
-                if (!signal.aborted) {
-                    setErroUsuarios(getAuthErrorMessage(erro, "Não foi possível carregar os usuários recentes."))
-                }
-            })
-
-        return () => controller.abort()
-    }, [])
+    const {
+        resumo, usuarios, perfis, erroResumo, erroUsuarios, erroPerfis, mensagem,
+        carregandoPerfis, edicaoDisponivel, usuarioEmEdicao, usuarioEmVisualizacao,
+        visualizar, editar, salvarEdicao,
+    } = useAdminPanel()
+    const colunasUsuariosRecentes = criarColunasUsuariosRecentes(visualizar, editar, edicaoDisponivel)
 
     return (
         <>
@@ -149,6 +133,10 @@ export const Painel = () => {
                 </div>
             </section>
 
+            <p role="status" className="text-body-sm empty:hidden">{mensagem}</p>
+            {carregandoPerfis && <p role="status" className="text-body-sm text-muted-foreground">Carregando perfis para edição…</p>}
+            {erroPerfis && <p role="alert" className="text-body-sm text-destructive">{erroPerfis}</p>}
+
             <TooltipProvider>
                 <DataTable
                     titulo="Usuários recentes"
@@ -161,6 +149,15 @@ export const Painel = () => {
                         : "Carregando usuários recentes…")}
                 />
             </TooltipProvider>
+
+            <VisualizarUsuarioDialog usuario={usuarioEmVisualizacao} onClose={() => visualizar(null)} />
+            <EditarUsuarioDialog
+                open={usuarioEmEdicao !== null}
+                onOpenChange={(aberto) => { if (!aberto) editar(null) }}
+                usuario={usuarioEmEdicao}
+                perfis={perfis}
+                onSubmit={salvarEdicao}
+            />
         </>
     )
 }
