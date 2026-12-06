@@ -27,6 +27,13 @@ export interface CourseModule {
   deletedAt: string | null
 }
 
+export interface CourseStudent {
+  id: number
+  name: string
+  email: string
+  enrollmentId: number
+}
+
 export interface Enrollment {
   id: number
   userId: number

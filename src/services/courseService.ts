@@ -1,5 +1,5 @@
 import api from '@/lib/api'
-import type { Course, CourseCategory, CourseModule, Enrollment, ListCoursesParams } from '@/types/course'
+import type { Course, CourseCategory, CourseModule, CourseStudent, Enrollment, ListCoursesParams } from '@/types/course'
 
 export const courseService = {
   async list(_accessToken: string, filters: ListCoursesParams = {}): Promise<Course[]> {
@@ -19,6 +19,19 @@ export const courseService = {
       params: { page: 1, limit: 100 },
     })
     return data
+  },
+
+  async listStudents(id: number, _accessToken: string): Promise<CourseStudent[]> {
+    const students: CourseStudent[] = []
+    const limit = 100
+
+    for (let page = 1; ; page++) {
+      const { data } = await api.get<CourseStudent[]>(`/courses/${id}/students`, {
+        params: { page, limit },
+      })
+      students.push(...data)
+      if (data.length < limit) return students
+    }
   },
 
   async listCategories(_accessToken: string): Promise<CourseCategory[]> {
