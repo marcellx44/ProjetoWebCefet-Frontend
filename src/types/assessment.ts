@@ -10,6 +10,16 @@ export interface Assessment {
   maxAttempts: number
 }
 
+export interface AssessmentAttempt {
+  id: number
+  enrollmentId: number
+  assessmentId: number
+  score: number
+  isApproved: boolean
+  attemptNumber: number
+  createdAt: string
+}
+
 export type AssessmentFormValues = Pick<Assessment,
   'title' | 'type' | 'moduleId' | 'minScoreToPass' | 'maxAttempts'
 >
