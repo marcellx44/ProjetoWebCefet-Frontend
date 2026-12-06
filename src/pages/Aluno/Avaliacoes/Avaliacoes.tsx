@@ -4,6 +4,7 @@ import { Eye } from 'lucide-react'
 import LayoutAluno from '../../../components/AlunoComponents/LayoutAluno'
 import { Separator } from '../../../components/ui/separator'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../../../components/ui/table'
+import { getAssessmentStatus } from '../../../lib/assessmentStatus'
 import { getAuthErrorMessage } from '../../../lib/authError'
 import { getAuthSession } from '../../../lib/authSession'
 import { assessmentService } from '../../../services/assessmentService'
@@ -33,23 +34,13 @@ function Avaliacoes() {
       courseService.list(accessToken, { page: 1, limit: 100 }),
     ]).then(async ([enrollments, courses]) => {
       const courseIds = [...new Set(enrollments.map(({ courseId }) => courseId))]
-      const assessmentGroups = await Promise.all(courseIds.map(async (courseId) => ({
-        courseId,
-        assessments: await assessmentService.listByCourse(courseId, accessToken),
-      })))
-      const allAssessments = assessmentGroups.flatMap(({ courseId, assessments: courseAssessments }) =>
-        courseAssessments.map((assessment) => ({ ...assessment, courseId })),
-      )
-      const attempts = await Promise.all(allAssessments.map(async (assessment) => ({
-        assessmentId: Number(assessment.id),
-        attempts: await assessmentService.listAttempts(Number(assessment.id), accessToken),
-      })))
-      const attemptsByAssessment = new Map<number, AssessmentAttempt[]>(attempts.map(({ assessmentId, attempts: records }) => [assessmentId, records]))
+      const assessmentGroups = await Promise.all(courseIds.map((courseId) =>
+        assessmentService.listByCourseWithAttempts(courseId, accessToken),
+      ))
       const coursesById = new Map<number, Course>(courses.map((course) => [course.id, course]))
-      const rows: AssessmentRow[] = allAssessments.map((assessment) => ({
+      const rows: AssessmentRow[] = assessmentGroups.flat().map((assessment) => ({
         ...assessment,
-        courseTitle: coursesById.get(Number(assessment.courseId))?.title ?? `Curso ${assessment.courseId}`,
-        attempts: attemptsByAssessment.get(Number(assessment.id)) ?? [],
+        courseTitle: coursesById.get(assessment.courseId)?.title ?? `Curso ${assessment.courseId}`,
       }))
 
       if (!active) return
@@ -101,10 +92,7 @@ function Avaliacoes() {
                     </TableHeader>
                     <TableBody>
                       {assessments.map((assessment) => {
-                        const passed = assessment.attempts.some((attempt) => attempt.isApproved)
-                        const limitReached = assessment.attempts.length >= assessment.maxAttempts
-                        const pending = assessment.attempts.some((attempt) => attempt.score === null)
-                        const situation = passed ? 'APROVADA' : limitReached && !pending ? 'LIMITE ATINGIDO' : 'PENDENTE'
+                        const situation = getAssessmentStatus(assessment)
                         return (
                           <TableRow key={assessment.id} className="hover:bg-transparent">
                             <TableCell className="h-11 whitespace-nowrap border-b border-border px-[11px] text-[10px]">{assessment.title}</TableCell>

@@ -16,11 +16,26 @@ export interface CreateAssessmentAttemptPayload {
 export type SubmitAssessmentAnswerPayload = { optionId: number } | { answer: string }
 
 export const assessmentService = {
-  async listByCourse(courseId: number, _accessToken: string): Promise<Assessment[]> {
+  async listByCourse(courseId: number, _accessToken: string, page = 1): Promise<Assessment[]> {
     const { data } = await api.get<Assessment[]>('/assessments', {
-      params: { courseId, page: 1, limit: 100 },
+      params: { courseId, page, limit: 100 },
     })
     return data
+  },
+
+  async listByCourseWithAttempts(courseId: number, accessToken: string) {
+    const assessments: Assessment[] = []
+    for (let page = 1; ; page++) {
+      const items = await assessmentService.listByCourse(courseId, accessToken, page)
+      assessments.push(...items)
+      if (items.length < 100) break
+    }
+
+    return Promise.all(assessments.map(async (assessment) => ({
+      ...assessment,
+      courseId,
+      attempts: await assessmentService.listAttempts(Number(assessment.id), accessToken),
+    })))
   },
 
   async getById(id: number, _accessToken: string): Promise<Assessment> {

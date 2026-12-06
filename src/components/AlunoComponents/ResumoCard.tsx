@@ -1,6 +1,6 @@
 type ResumoCardProps = {
   titulo: string
-  valor: number
+  valor: number | string
   icone: React.ReactNode
 }
 
