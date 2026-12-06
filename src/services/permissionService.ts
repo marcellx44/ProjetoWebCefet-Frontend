@@ -1,5 +1,4 @@
-import api from './api'
-import { authHeaders } from '@/lib/authHeaders'
+import api from '@/lib/api'
 import type { CreatePermissionPayload, PaginatedPermissions, Permission, PermissionResource, UpdatePermissionPayload } from '@/types/permission'
 
 interface ListPermissionsParams {
@@ -12,7 +11,6 @@ export const permissionService = {
     async list(params: ListPermissionsParams, signal: AbortSignal): Promise<PaginatedPermissions> {
         const { data } = await api.get<PaginatedPermissions>('/permissions', {
             params,
-            headers: authHeaders(),
             signal,
         })
         return data
@@ -32,18 +30,16 @@ export const permissionService = {
     },
 
     async create(payload: CreatePermissionPayload): Promise<Permission> {
-        const { data } = await api.post<Permission>('/permissions', payload, {
-            headers: authHeaders(),
-        })
+        const { data } = await api.post<Permission>('/permissions', payload)
         return data
     },
 
     async update(id: number, payload: UpdatePermissionPayload): Promise<Permission> {
-        const { data } = await api.patch<Permission>(`/permissions/${id}`, payload, { headers: authHeaders() })
+        const { data } = await api.patch<Permission>(`/permissions/${id}`, payload)
         return data
     },
 
     async delete(id: number): Promise<void> {
-        await api.delete(`/permissions/${id}`, { headers: authHeaders() })
+        await api.delete(`/permissions/${id}`)
     },
 }

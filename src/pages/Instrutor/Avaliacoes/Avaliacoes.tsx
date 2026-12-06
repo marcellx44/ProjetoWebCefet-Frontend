@@ -1,67 +1,115 @@
-import { useState, type FormEvent } from 'react'
-import { Link, useOutletContext } from 'react-router'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, Navigate } from 'react-router'
 import { Check } from 'lucide-react'
 import { PageHeader } from '@/components/PageHeader/PageHeader'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import type { CourseCardData } from '@/components/CourseCard/CourseCard'
-import type { CourseModule } from '@/components/CourseModuleCard/CourseModuleCard'
-
-type CourseWithModules = CourseCardData & { modules: readonly CourseModule[] }
-type InstructorCoursesOutlet = { courses: readonly CourseWithModules[] }
-type AssessmentType = 'MODULE' | 'FINAL'
-
-type Assessment = {
-  id: number
-  title: string
-  type: AssessmentType
-  module: string | null
-  minimumGrade: number
-  maxAttempts: number
-}
-
-const initialAssessments: Assessment[] = [
-  { id: 1, title: 'Módulo 01 · Introdução', type: 'MODULE', module: '01', minimumGrade: 60, maxAttempts: 3 },
-  { id: 2, title: 'Módulo 02 · Knex', type: 'MODULE', module: '02', minimumGrade: 60, maxAttempts: 3 },
-  { id: 3, title: 'Avaliação final', type: 'FINAL', module: null, minimumGrade: 70, maxAttempts: 3 },
-]
+import { getAuthErrorMessage } from '@/lib/authError'
+import { getAuthSession } from '@/lib/authSession'
+import { assessmentService } from '@/services/assessmentService'
+import { courseService } from '@/services/courseService'
+import type { Assessment, AssessmentType, CreateAssessmentPayload } from '@/types/assessment'
+import type { Course, CourseModule as ApiCourseModule } from '@/types/course'
 
 export function AvaliacoesInstrutor() {
-  const { courses } = useOutletContext<InstructorCoursesOutlet>()
-  const course = courses.find((item) => item.title === 'NestJS do Zero') ?? courses[0]
-  const [assessments, setAssessments] = useState(initialAssessments)
+  const session = getAuthSession()
+  const accessToken = session?.tokens.accessToken
+  const [courses, setCourses] = useState<Course[]>([])
+  const [courseId, setCourseId] = useState<number | null>(null)
+  const [assessments, setAssessments] = useState<Assessment[]>([])
+  const [modules, setModules] = useState<ApiCourseModule[]>([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
   const [title, setTitle] = useState('Módulo 03 · Regras de negócio')
   const [type, setType] = useState<AssessmentType>('MODULE')
-  const [module, setModule] = useState('03')
+  const [moduleId, setModuleId] = useState('')
   const [minimumGrade, setMinimumGrade] = useState('60')
   const [maxAttempts, setMaxAttempts] = useState('3')
 
-  const modules = [
-    ...((course?.modules ?? []).map((item) => ({
-      value: String(item.order).padStart(2, '0'),
-      label: `${String(item.order).padStart(2, '0')} · ${item.title}`,
-    }))),
-    ...((course?.modules.length ?? 0) < 3 ? [{ value: '03', label: '03 · Regras de negócio' }] : []),
-  ]
+  useEffect(() => {
+    if (!accessToken) return
+    let active = true
 
-  function criarAvaliacao(event: FormEvent<HTMLFormElement>) {
+    courseService.list(accessToken, { page: 1, limit: 100 }).then((courseList) => {
+      if (!active) return
+      setCourses(courseList)
+      setCourseId((current) => courseList.some((course) => course.id === current) ? current : courseList[0]?.id ?? null)
+      setError('')
+      if (courseList.length === 0) setLoading(false)
+    }).catch((requestError: unknown) => {
+      if (active) {
+        setError(getAuthErrorMessage(requestError, 'Não foi possível carregar seus cursos.'))
+        setCourses([])
+        setLoading(false)
+      }
+    })
+
+    return () => { active = false }
+  }, [accessToken, retry])
+
+  useEffect(() => {
+    if (!accessToken || courseId === null) return
+    let active = true
+    setLoading(true)
+
+    Promise.all([
+      assessmentService.listByCourse(courseId, accessToken),
+      courseService.listModules(courseId, accessToken),
+    ]).then(([courseAssessments, courseModules]) => {
+      if (!active) return
+      setAssessments(courseAssessments)
+      setModules(courseModules)
+      setModuleId((current) => courseModules.some((module) => String(module.id) === current)
+        ? current
+        : String(courseModules[0]?.id ?? ''))
+      setError('')
+    }).catch((requestError: unknown) => {
+      if (active) {
+        setError(getAuthErrorMessage(requestError, 'Não foi possível carregar as avaliações do curso.'))
+        setAssessments([])
+        setModules([])
+      }
+    }).finally(() => {
+      if (active) setLoading(false)
+    })
+
+    return () => { active = false }
+  }, [accessToken, courseId, retry])
+
+  async function criarAvaliacao(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!title.trim()) return
+    if (!accessToken || courseId === null || !title.trim() || saving) return
 
-    const nextNumber = assessments.filter((item) => item.type === 'MODULE').length + 1
-    setAssessments((current) => [...current, {
-      id: Date.now(),
+    const payload: CreateAssessmentPayload = {
+      courseId,
       title: title.trim(),
       type,
-      module: type === 'MODULE' ? module : null,
-      minimumGrade: Math.min(100, Math.max(0, Number(minimumGrade))),
+      minScoreToPass: Math.min(100, Math.max(0, Number(minimumGrade))),
       maxAttempts: Math.max(1, Number(maxAttempts)),
-    }])
-    setTitle(`Módulo ${String(nextNumber + 1).padStart(2, '0')} · `)
+      ...(type === 'MODULE' ? { moduleId: Number(moduleId) } : {}),
+    }
+
+    setSaving(true)
+    setError('')
+    try {
+      const createdAssessment = await assessmentService.create(payload, accessToken)
+      setAssessments((current) => [...current, createdAssessment])
+      setTitle('')
+    } catch (requestError: unknown) {
+      setError(getAuthErrorMessage(requestError, 'Não foi possível criar a avaliação.'))
+    } finally {
+      setSaving(false)
+    }
   }
 
-  const nomeCurso = course?.title ?? 'NestJS do Zero'
+  const course = courses.find((item) => item.id === courseId)
+  const nomeCurso = course?.title ?? 'Avaliações'
+
+  if (!session) return <Navigate to="/login" replace />
+  if (session.user.profile.role !== 'INSTRUCTOR') return <Navigate to="/403" replace />
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
@@ -79,9 +127,24 @@ export function AvaliacoesInstrutor() {
         descricao="Avaliações de módulo (MODULE) e avaliação final (FINAL) do curso."
       />
 
+      {courses.length > 1 && (
+        <div className="max-w-sm space-y-1.5">
+          <label htmlFor="assessment-course" className="text-label-sm">Curso</label>
+          <Select<number> value={courseId ?? undefined} onValueChange={(value) => { if (value !== null) setCourseId(value) }}>
+            <SelectTrigger id="assessment-course" className="bg-card"><SelectValue placeholder="Selecione um curso" /></SelectTrigger>
+            <SelectContent>{courses.map((item) => <SelectItem key={item.id} value={item.id}>{item.title}</SelectItem>)}</SelectContent>
+          </Select>
+        </div>
+      )}
+
+      {error && assessments.length > 0 && <p role="alert" className="text-body-sm text-destructive">{error}</p>}
+
       <div className="grid min-w-0 grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_270px]">
         <section aria-label={`Avaliações de ${nomeCurso}`} className="min-w-0">
-          <p className="mb-2 font-mono text-mono-label text-muted-foreground">GET /assessments?courseId=12</p>
+          <p className="mb-2 font-mono text-mono-label text-muted-foreground">GET /assessments?courseId={courseId ?? '…'}</p>
+          {loading ? <p role="status" className="py-5 text-center text-body-sm text-muted-foreground">Carregando avaliações…</p>
+            : error && assessments.length === 0 ? <div className="space-y-2 py-5 text-center" role="alert"><p className="text-body-sm text-destructive">{error}</p><button type="button" className="text-body-sm text-primary underline" onClick={() => { setLoading(true); setRetry((current) => current + 1) }}>Tentar novamente</button></div>
+              : null}
           <div className="overflow-hidden rounded-md border border-border bg-card">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] border-collapse text-left text-body-sm">
@@ -95,7 +158,7 @@ export function AvaliacoesInstrutor() {
                   </tr>
                 </thead>
                 <tbody>
-                  {assessments.map((assessment) => (
+                  {!loading && assessments.map((assessment) => (
                     <tr key={assessment.id} className="border-t border-border text-foreground last:[&>td]:border-b-0">
                       <td className="h-[51px] whitespace-nowrap px-3">{assessment.title}</td>
                       <td className="h-[51px] px-3">
@@ -106,12 +169,12 @@ export function AvaliacoesInstrutor() {
                           {assessment.type}
                         </span>
                       </td>
-                      <td className="h-[51px] px-3 font-mono text-mono-label">{assessment.module ?? '—'}</td>
-                      <td className="h-[51px] px-3 font-mono text-mono-label">{assessment.minimumGrade}</td>
+                      <td className="h-[51px] px-3 font-mono text-mono-label">{assessment.moduleId === null ? '—' : modules.find((item) => item.id === assessment.moduleId)?.title ?? assessment.moduleId}</td>
+                      <td className="h-[51px] px-3 font-mono text-mono-label">{assessment.minScoreToPass}</td>
                       <td className="h-[51px] px-3 font-mono text-mono-label">{assessment.maxAttempts}</td>
                     </tr>
                   ))}
-                  {assessments.length === 0 && (
+                  {!loading && !error && assessments.length === 0 && (
                     <tr><td colSpan={5} className="h-16 px-3 text-center text-muted-foreground">Nenhuma avaliação cadastrada.</td></tr>
                   )}
                 </tbody>
@@ -145,12 +208,12 @@ export function AvaliacoesInstrutor() {
           {type === 'MODULE' && (
             <div className="space-y-1.5">
               <label htmlFor="assessment-module" className="text-label-sm">Módulo</label>
-              <Select value={module} onValueChange={(value) => setModule(value ?? '')}>
+              <Select value={moduleId} onValueChange={(value) => setModuleId(value ?? '')}>
                 <SelectTrigger id="assessment-module" className="h-[35px] bg-card px-3 text-body-sm">
-                  <SelectValue>{(value) => modules.find((item) => item.value === value)?.label ?? value}</SelectValue>
+                  <SelectValue>{(value) => modules.find((item) => String(item.id) === value)?.title ?? value}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {modules.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+                  {modules.map((item) => <SelectItem key={item.id} value={String(item.id)}>{String(item.order).padStart(2, '0')} · {item.title}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -169,9 +232,9 @@ export function AvaliacoesInstrutor() {
             </div>
           </div>
 
-          <Button type="submit" className="h-[35px] w-full min-w-0 gap-2 rounded-md px-3 text-label-sm">
+          <Button type="submit" disabled={saving || loading || courseId === null || (type === 'MODULE' && modules.length === 0)} className="h-[35px] w-full min-w-0 gap-2 rounded-md px-3 text-label-sm">
             <Check aria-hidden="true" className="size-4" />
-            Criar avaliação
+            {saving ? 'Salvando…' : 'Criar avaliação'}
           </Button>
           <p className="font-mono text-mono-label text-muted-foreground">POST /assessments</p>
         </form>

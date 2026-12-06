@@ -76,12 +76,14 @@ export const AppSidebar = ({ perfil, nome }: AppSidebarProps) => {
                   const url = item.url === '/instrutor/avaliacoes' && courseId
                     ? `/instrutor/cursos/${courseId}/avaliacoes`
                     : item.url
+                  const isStudentAssessment = item.url === '/aluno/avaliacoes'
+                    && pathname.startsWith('/aluno/avaliacoes/')
 
                   return (
                     <SidebarMenuItem key={item.id}>
                       <SidebarMenuButton
                         render={<NavLink to={url} end />}
-                        isActive={pathname === url || (
+                        isActive={pathname === url || isStudentAssessment || (
                           item.url === '/aluno/matriculas' && pathname.startsWith('/aluno/cursos/')
                         ) || (
                           item.url === '/instrutor/cursos' && pathname.startsWith('/instrutor/cursos/') && !isCourseAssessments
@@ -89,7 +91,7 @@ export const AppSidebar = ({ perfil, nome }: AppSidebarProps) => {
                           item.url === '/admin/cursos' && pathname.startsWith('/admin/cursos/')
                         )}
                         tooltip={item.nome}
-                        className="h-10 gap-3 px-3 text-body-md text-chart-3 [&_svg]:size-5 hover:[&_svg]:text-highlight data-active:[&_svg]:text-highlight group-data-[collapsible=icon]:p-1.5!"
+                        className={`h-10 gap-3 px-3 text-body-md text-chart-3 [&_svg]:size-5 hover:[&_svg]:text-highlight data-active:[&_svg]:text-highlight group-data-[collapsible=icon]:p-1.5! ${isStudentAssessment ? 'data-active:bg-[#192f73] data-active:shadow-[inset_3px_0_#ffbd3a]' : ''}`}
                       >
                         <item.icone />
                         <span>{item.nome}</span>

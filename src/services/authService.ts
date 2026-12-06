@@ -1,4 +1,4 @@
-import api from './api'
+import api from '@/lib/api'
 import type {
   AuthMessageResponse,
   AuthSession,
@@ -21,6 +21,7 @@ export const authService = {
     return data
   },
 
+  // No login, este token ainda não foi salvo na sessão.
   async getMe(accessToken: string): Promise<AuthUser> {
     const { data } = await api.get<AuthUser>('/auth/me', {
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -33,10 +34,8 @@ export const authService = {
     return data
   },
 
-  async logout(payload: RefreshTokenPayload, accessToken: string): Promise<void> {
-    await api.post('/auth/logout', payload, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
+  async logout(payload: RefreshTokenPayload, _accessToken: string): Promise<void> {
+    await api.post('/auth/logout', payload)
   },
 
   async forgotPassword(payload: ForgotPasswordPayload): Promise<AuthMessageResponse> {
