@@ -1,16 +1,10 @@
 import api from '@/lib/api'
+import { mapearMatricula, mapearCatalogoMatriculas, type EnrollmentResponse, type CursoMatricula } from '@/data/enrollmentMapper'
 import type { CatalogoMatriculas, Enrollment, EnrollmentChanges } from '@/types/enrollment'
 import type { User } from '@/types/user'
 
 type NovaMatricula = Pick<Enrollment, 'userId' | 'courseId'>
-type EnrollmentResponse = Omit<Enrollment, 'progress'> & { progress: number | string }
-type CursoMatricula = { id: number; title: string; isPublished: boolean }
-
 const LIMITE = 100
-
-function mapearMatricula({ progress, ...dados }: EnrollmentResponse): Enrollment {
-    return { ...dados, progress: Number(progress) }
-}
 
 async function listarPaginas<T>(rota: string, signal: AbortSignal): Promise<T[]> {
     const itens: T[] = []
@@ -37,13 +31,7 @@ export const enrollmentService = {
             listarPaginas<CursoMatricula>('/courses', signal),
         ])
 
-        return {
-            nomesAlunos: Object.fromEntries(usuarios.map(({ id, name }) => [id, name])),
-            nomesCursos: Object.fromEntries(cursos.map(({ id, title }) => [id, title])),
-            alunosAtivos: usuarios.filter(({ status, profile }) => status === 'ACTIVE' && profile.role === 'STUDENT')
-                .map(({ id }) => id),
-            cursosPublicados: cursos.filter(({ isPublished }) => isPublished).map(({ id }) => id),
-        }
+        return mapearCatalogoMatriculas(usuarios, cursos)
     },
 
     async criar(payload: NovaMatricula, _accessToken: string): Promise<Enrollment> {
