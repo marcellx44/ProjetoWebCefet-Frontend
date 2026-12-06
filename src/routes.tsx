@@ -26,6 +26,7 @@ import { ExcluirCurso } from './pages/Instrutor/ExcluirCurso/ExcluirCurso.tsx'
 import { NovaAula } from './pages/Instrutor/NovaAula/NovaAula.tsx'
 import { EditarAula } from './pages/Instrutor/EditarAula/EditarAula.tsx'
 import { AvaliacoesCurso } from './pages/Instrutor/AvaliacoesCurso/AvaliacoesCurso.tsx'
+import { PerguntasAvaliacao } from './pages/Instrutor/PerguntasAvaliacao/PerguntasAvaliacao.tsx'
 import { Progresso } from './pages/Instrutor/Progresso/Progresso.tsx'
 import { Alunos } from './pages/Instrutor/Alunos/Alunos.tsx'
 import { AvaliacoesInstrutor } from './pages/Instrutor/Avaliacoes/Avaliacoes.tsx'
@@ -74,6 +75,7 @@ export const router = createBrowserRouter([
               { path: 'aulas/nova', element: <NovaAula /> },
               { path: 'aulas/:aulaId/editar', element: <EditarAula /> },
               { path: 'avaliacoes', element: <AvaliacoesCurso /> },
+              { path: 'avaliacoes/:assessmentId/perguntas', element: <PerguntasAvaliacao /> },
             ],
           },
         ],

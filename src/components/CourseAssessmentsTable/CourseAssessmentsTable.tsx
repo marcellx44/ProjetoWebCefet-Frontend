@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { Link } from 'react-router'
-import { Eye } from 'lucide-react'
+import { Eye, ListChecks } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import {
   Table,
@@ -90,13 +90,23 @@ export function CourseAssessmentsTable({ courseId, assessments, selectedAssessme
                 <TableCell>{assessment.minScoreToPass}</TableCell>
                 <TableCell>{assessment.maxAttempts}</TableCell>
                 <TableCell>
-                  <Link
-                    to={`/instrutor/cursos/${encodeURIComponent(String(courseId))}/avaliacoes/${encodeURIComponent(String(assessment.id))}/tentativas`}
-                    aria-label={`Ver tentativas de ${assessment.title}`}
-                    className="grid size-7 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                  >
-                    <Eye aria-hidden="true" className="size-4" />
-                  </Link>
+                  <div className="flex items-center gap-1">
+                    <Link
+                      to={`/instrutor/cursos/${encodeURIComponent(String(courseId))}/avaliacoes/${encodeURIComponent(String(assessment.id))}/perguntas`}
+                      aria-label={`Editar perguntas de ${assessment.title}`}
+                      onClick={(event) => event.stopPropagation()}
+                      className="grid size-7 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                    >
+                      <ListChecks aria-hidden="true" className="size-4" />
+                    </Link>
+                    <Link
+                      to={`/instrutor/cursos/${encodeURIComponent(String(courseId))}/avaliacoes/${encodeURIComponent(String(assessment.id))}/tentativas`}
+                      aria-label={`Ver tentativas de ${assessment.title}`}
+                      className="grid size-7 place-items-center rounded text-muted-foreground hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                    >
+                      <Eye aria-hidden="true" className="size-4" />
+                    </Link>
+                  </div>
                 </TableCell>
               </TableRow>
             )
