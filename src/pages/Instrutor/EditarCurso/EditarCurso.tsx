@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useOutletContext } from 'react-router'
+import { useLocation, useNavigate, useOutletContext } from 'react-router'
 import type { InstructorCourseContext } from '@/components/InstructorCourseProvider/InstructorCourseProvider'
 import { CourseModules } from '@/components/CourseModules/CourseModules'
 import { CourseAssessments } from '@/components/CourseAssessments/CourseAssessments'
@@ -16,6 +16,7 @@ interface EditarCursoProps {
 
 export function EditarCurso({ initialTab = 'modules', basePath = '/instrutor/cursos' }: EditarCursoProps) {
   const { course, updateAssessment } = useOutletContext<InstructorCourseContext>()
+  const location = useLocation()
   const navigate = useNavigate()
   const [message, setMessage] = useState('')
   const [activeTab, setActiveTab] = useState<string>(initialTab)
@@ -93,7 +94,7 @@ export function EditarCurso({ initialTab = 'modules', basePath = '/instrutor/cur
               }}
               onPublish={() => setMessage('A publicação de cursos ainda não está disponível. Nenhuma alteração foi salva.')}
               onUnpublish={() => setMessage('A despublicação de cursos ainda não está disponível. Nenhuma alteração foi salva.')}
-              onDelete={() => navigate(`${coursePath}/excluir`)}
+              onDelete={() => navigate(`${coursePath}/excluir`, { state: { returnTo: location.pathname } })}
             />
           </div>
         )}

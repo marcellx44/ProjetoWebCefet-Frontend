@@ -9,7 +9,9 @@ import { Perfis } from './pages/Admin/Perfis/Perfis.tsx'
 import { Painel as AdminPainel } from './pages/Admin/Painel/Painel.tsx'
 import { Usuarios } from './pages/Admin/Usuarios/Usuarios.tsx'
 import { Categorias } from './pages/Admin/Categorias/Categorias.tsx'
+import { CertificadosAdmin } from './pages/Admin/Certificados/Certificados.tsx'
 import { Permissoes } from './pages/Admin/Permissoes/Permissoes.tsx'
+import { Matriculas as AdminMatriculas } from './pages/Admin/Matriculas/Matriculas.tsx'
 import { Login } from './pages/Login/Login.tsx'
 import { Register } from './pages/Register/Register.tsx'
 import { ForgotPassword } from './pages/ForgotPassword/ForgotPassword.tsx'
@@ -20,6 +22,7 @@ import { MeusCursos } from './pages/Instrutor/MeusCursos/MeusCursos.tsx'
 import { Painel } from './pages/Instrutor/Painel/Painel.tsx'
 import { CriarCurso } from './pages/Instrutor/CriarCurso/CriarCurso.tsx'
 import { EditarCurso } from './pages/Instrutor/EditarCurso/EditarCurso.tsx'
+import { ExcluirCurso } from './pages/Instrutor/ExcluirCurso/ExcluirCurso.tsx'
 import { NovaAula } from './pages/Instrutor/NovaAula/NovaAula.tsx'
 import { EditarAula } from './pages/Instrutor/EditarAula/EditarAula.tsx'
 import { AvaliacoesCurso } from './pages/Instrutor/AvaliacoesCurso/AvaliacoesCurso.tsx'
@@ -66,6 +69,7 @@ export const router = createBrowserRouter([
             element: <InstructorCourseProvider />,
             children: [
               { path: 'editar', element: <EditarCurso /> },
+              { path: 'excluir', element: <ExcluirCurso /> },
               { path: 'aulas/:aulaId', element: <VisualizarAula /> },
               { path: 'aulas/nova', element: <NovaAula /> },
               { path: 'aulas/:aulaId/editar', element: <EditarAula /> },
@@ -116,6 +120,7 @@ export const router = createBrowserRouter([
             element: <InstructorCourseProvider />,
             children: [
               { path: 'editar', element: <EditarCurso basePath="/admin/cursos" /> },
+              { path: 'excluir', element: <ExcluirCurso basePath="/admin/cursos" /> },
               { path: 'aulas/:aulaId', element: <VisualizarAula basePath="/admin/cursos" /> },
               { path: 'aulas/nova', element: <NovaAula basePath="/admin/cursos" /> },
               { path: 'aulas/:aulaId/editar', element: <EditarAula basePath="/admin/cursos" /> },
@@ -138,6 +143,14 @@ export const router = createBrowserRouter([
       {
         path: '/admin/permissoes',
         element: <Permissoes />,
+      },
+      {
+        path: '/admin/matriculas',
+        element: <AdminMatriculas />,
+      },
+      {
+        path: '/admin/certificados',
+        element: <CertificadosAdmin />,
       },
     ],
   },

@@ -11,7 +11,9 @@ export interface Certificate {
   issuedAt: string
 }
 
-export interface CertificateListResponse {
+export type CreateCertificatePayload = Pick<Certificate, 'userId' | 'courseId'>
+
+export interface PaginatedCertificates {
   data: Certificate[]
   meta: PaginationMeta
 }

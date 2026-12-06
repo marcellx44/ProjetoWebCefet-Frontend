@@ -1,50 +1,17 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
+import { isAxiosError } from "axios"
 import { EditarPerfilDialog, type EditarPerfilValues } from "@/components/EditarPerfilDialog/EditarPerfilDialog"
 import { NovoPerfilDialog, type NovoPerfilValues } from "@/components/NovoPerfilDialog/NovoPerfilDialog"
 import { PageHeader } from "@/components/PageHeader/PageHeader"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import type { PaginatedProfiles, Profile, ProfileRole } from "@/types/profile"
-import { GraduationCap, KeyRound, Plus, Shield, User, type LucideIcon } from "lucide-react"
-import { useLocation } from "react-router"
-
-//mock
-const resposta: PaginatedProfiles = {
-    data: [
-        {
-            id: 1,
-            name: 'Administrator',
-            role: 'ADMIN',
-            description: 'Acesso completo à plataforma',
-            status: 'ACTIVE',
-            createdAt: '2026-10-17T12:00:00.000Z',
-            updatedAt: '2026-10-17T12:00:00.000Z',
-            deletedAt: null,
-        },
-        {
-            id: 2,
-            name: 'Instructor',
-            role: 'INSTRUCTOR',
-            description: 'Gerencia cursos próprios',
-            status: 'ACTIVE',
-            createdAt: '2026-10-17T12:00:00.000Z',
-            updatedAt: '2026-10-17T12:00:00.000Z',
-            deletedAt: null,
-        },
-        {
-            id: 3,
-            name: 'Student',
-            role: 'STUDENT',
-            description: 'Estuda e acompanha o progresso dos cursos',
-            status: 'ACTIVE',
-            createdAt: '2026-10-17T12:00:00.000Z',
-            updatedAt: '2026-10-17T12:00:00.000Z',
-            deletedAt: null,
-        },
-    ],
-    meta: { total: 3, page: 1, limit: 10, totalPages: 1 },
-}
+import { getAuthErrorMessage } from "@/lib/authError"
+import { profileService } from "@/services/profileService"
+import type { Profile, ProfileRole } from "@/types/profile"
+import { CircleAlert, GraduationCap, KeyRound, Plus, Shield, User, type LucideIcon } from "lucide-react"
+import { useLocation, useNavigate } from "react-router"
 
 const visualPorRole: Record<ProfileRole,
     { icone: LucideIcon; variante: 'default' | 'secondary' | 'outline' }> =
@@ -57,31 +24,56 @@ const visualPorRole: Record<ProfileRole,
 }
 
 export const Perfis = () => {
+    const navigate = useNavigate()
     const { pathname } = useLocation()
     const rota = '// ' + pathname.split('/').filter(Boolean).join(' · ')
-    const [perfis, setPerfis] = useState(resposta.data)
+    const [perfis, setPerfis] = useState<Profile[]>([])
+    const [perfisCriados, setPerfisCriados] = useState(0)
+    const [erro, setErro] = useState('')
     const [novoPerfilAberto, setNovoPerfilAberto] = useState(false)
     const [perfilEmEdicao, setPerfilEmEdicao] = useState<Profile | null>(null)
 
-    function adicionarPerfil(values: NovoPerfilValues) {
-        const agora = new Date().toISOString()
-        const perfil: Profile = {
-            ...values,
-            id: Math.max(0, ...perfis.map((item) => item.id)) + 1,
-            status: 'ACTIVE',
-            createdAt: agora,
-            updatedAt: agora,
-            deletedAt: null,
+    useEffect(() => {
+        let ativo = true
+
+        async function carregar() {
+            try {
+                const lista = await profileService.list()
+                if (ativo) setPerfis(lista)
+            } catch (falha) {
+                if (!ativo) return
+                const status = isAxiosError(falha) ? falha.response?.status : undefined
+                if (status === 401) navigate('/login', { replace: true })
+                else if (status === 403) navigate('/403', { replace: true })
+                else setErro(getAuthErrorMessage(falha, 'Não foi possível carregar os perfis.'))
+            }
         }
-        setPerfis((atuais) => [...atuais, perfil])
+
+        carregar()
+        return () => {
+            ativo = false
+        }
+    }, [navigate])
+
+    async function adicionarPerfil(values: NovoPerfilValues) {
+        setErro('')
+        try {
+            const perfil = await profileService.create(values)
+            setPerfis((atuais) => [...atuais, perfil])
+            setPerfisCriados((total) => total + 1)
+        } catch (falha) {
+            setErro(getAuthErrorMessage(falha, 'Não foi possível criar o perfil.'))
+        }
     }
 
-    function atualizarPerfil(profileId: number, values: EditarPerfilValues) {
-        const updatedAt = new Date().toISOString()
-        setPerfis((atuais) => atuais.map((perfil) => perfil.id === profileId
-            ? { ...perfil, ...values, updatedAt }
-            : perfil
-        ))
+    async function atualizarPerfil(profileId: number, values: EditarPerfilValues) {
+        setErro('')
+        try {
+            const atualizado = await profileService.update(profileId, values)
+            setPerfis((atuais) => atuais.map((perfil) => perfil.id === profileId ? atualizado : perfil))
+        } catch (falha) {
+            setErro(getAuthErrorMessage(falha, 'Não foi possível salvar o perfil.'))
+        }
     }
 
     return (
@@ -97,6 +89,14 @@ export const Perfis = () => {
                     </Button>
                 }
             />
+
+            {erro && (
+                <Alert variant="destructive">
+                    <CircleAlert aria-hidden="true" />
+                    <AlertTitle>Algo deu errado</AlertTitle>
+                    <AlertDescription>{erro}</AlertDescription>
+                </Alert>
+            )}
 
             <p className="font-mono text-mono-sm text-muted-foreground">GET /profiles</p>
 
@@ -145,6 +145,7 @@ export const Perfis = () => {
             </div>
 
             <NovoPerfilDialog
+                key={perfisCriados}
                 open={novoPerfilAberto}
                 onOpenChange={setNovoPerfilAberto}
                 onSubmit={adicionarPerfil}

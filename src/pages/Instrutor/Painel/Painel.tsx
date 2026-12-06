@@ -1,24 +1,23 @@
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate, useOutletContext } from 'react-router'
 import { BookOpen, CircleCheck, Eye, Plus } from 'lucide-react'
 import { CoursePublicationNotice } from '@/components/CoursePublicationNotice/CoursePublicationNotice'
-import { InstructorCoursesTable, type InstructorCourse } from '@/components/InstructorCoursesTable/InstructorCoursesTable'
+import { InstructorCoursesTable } from '@/components/InstructorCoursesTable/InstructorCoursesTable'
 import { PageHeader } from '@/components/PageHeader/PageHeader'
 import { StateCard } from '@/components/StateCard/StateCard'
 import { Button } from '@/components/ui/button'
-
-// Esses dados aqui são **SINTÉTICOS**, precisamos alterar ANTES de entregar ass: Emanuel
-const cursos: readonly InstructorCourse[] = [
-  { id: 1, title: 'NestJS do Zero', category: 'Backend', level: 'INTERMEDIATE', status: 'PUBLISHED' },
-  { id: 2, title: 'Docker para Devs', category: 'DevOps', level: 'BEGINNER', status: 'PUBLISHED' },
-  { id: 3, title: 'Microsserviços com Nest', category: 'Backend', level: 'ADVANCED', status: 'DRAFT' },
-]
+import type {
+  InstructorCourseContext,
+  InstructorCoursesContext,
+} from '@/components/InstructorCourseProvider/InstructorCourseProvider'
 
 export function Painel() {
+  const { courses } = useOutletContext<InstructorCoursesContext | InstructorCourseContext>()
+  const location = useLocation()
   const navigate = useNavigate()
   const estatisticas = [
-    { title: 'Meus cursos', value: cursos.length, icon: BookOpen },
-    { title: 'Publicados', value: cursos.filter((curso) => curso.status === 'PUBLISHED').length, icon: CircleCheck },
-    { title: 'Rascunhos', value: cursos.filter((curso) => curso.status === 'DRAFT').length, icon: Eye },
+    { title: 'Meus cursos', value: courses.length, icon: BookOpen },
+    { title: 'Publicados', value: courses.filter((course) => course.status === 'PUBLISHED').length, icon: CircleCheck },
+    { title: 'Rascunhos', value: courses.filter((course) => course.status === 'DRAFT').length, icon: Eye },
   ]
 
   return (
@@ -48,10 +47,10 @@ export function Painel() {
       <div className="grid min-w-0 grid-cols-1 items-start gap-6 xl:grid-cols-3">
         <div className="min-w-0 xl:col-span-2">
           <InstructorCoursesTable
-            courses={cursos}
+            courses={courses}
             onView={(curso) => navigate(`/instrutor/cursos/${encodeURIComponent(curso.id)}`)}
             onEdit={(curso) => navigate(`/instrutor/cursos/${encodeURIComponent(curso.id)}/editar`)}
-            onDelete={(curso) => navigate(`/instrutor/cursos/${encodeURIComponent(curso.id)}/excluir`)}
+            onDelete={(curso) => navigate(`/instrutor/cursos/${encodeURIComponent(curso.id)}/excluir`, { state: { returnTo: location.pathname } })}
           />
         </div>
         <CoursePublicationNotice />

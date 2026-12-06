@@ -113,7 +113,7 @@ export const Landing = () => {
             Acompanhe seu progresso aula a aula, faça as avaliações dos módulos e a final, e valide seu certificado por código.
           </p>
           <div className="flex flex-wrap gap-3">
-            <Button variant="highlight" nativeButton={false} render={<Link to="/cadastro" />}>
+            <Button variant="highlight" nativeButton={false} render={<Link to="/register" />}>
               <ArrowRight className="size-4.5" />
               Criar conta
             </Button>

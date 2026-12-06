@@ -24,6 +24,8 @@ export interface InstructorCourse extends CourseCardData {
 
 export interface InstructorCourseContext {
   course: InstructorCourse
+  courses: readonly InstructorCourse[]
+  removeCourse: () => void
   createModule: (values: ModuleFormValues) => CourseModule
   createLesson: (values: LessonFormValues) => void
   updateModule: (moduleId: number | string, values: ModuleFormValues) => void
@@ -200,7 +202,20 @@ export function InstructorCourseProvider() {
     }))
   }
 
-  const context: InstructorCourseContext = { course, createModule, createLesson, updateModule, updateLesson, updateAssessment }
+  const removeCourse = () => {
+    setCourses((current) => current.filter((item) => String(item.id) !== id))
+  }
+
+  const context: InstructorCourseContext = {
+    course,
+    courses,
+    removeCourse,
+    createModule,
+    createLesson,
+    updateModule,
+    updateLesson,
+    updateAssessment,
+  }
 
   return <Outlet key={course.id} context={context} />
 }
