@@ -2,7 +2,6 @@ import { useRef } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router'
 import { DeleteCourseDialog } from '@/components/DeleteCourseDialog/DeleteCourseDialog'
 import type { InstructorCourseContext } from '@/components/InstructorCourseProvider/InstructorCourseProvider'
-import api from '@/lib/api'
 import { EditarCurso } from '../EditarCurso/EditarCurso'
 import { Painel } from '../Painel/Painel'
 
@@ -25,7 +24,6 @@ export function ExcluirCurso({ basePath = '/instrutor/cursos' }: ExcluirCursoPro
   const handleOpenChange = (open: boolean) => {
     if (!open) {
       if (deletionCompleted.current) {
-        removeCourse()
         navigate(basePath, { replace: true })
       } else {
         navigate(returnTo, { replace: true })
@@ -34,7 +32,7 @@ export function ExcluirCurso({ basePath = '/instrutor/cursos' }: ExcluirCursoPro
   }
 
   const handleDelete = async () => {
-    await api.delete(`/courses/${encodeURIComponent(String(course.id))}`)
+    await removeCourse()
     deletionCompleted.current = true
   }
 

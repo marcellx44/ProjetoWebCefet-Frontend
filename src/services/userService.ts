@@ -17,6 +17,11 @@ export interface UpdateOwnPasswordPayload {
 }
 
 export const userService = {
+  async getById(id: number): Promise<User> {
+    const { data } = await api.get<User>(`/users/${id}`)
+    return data
+  },
+
   async list(params: ListUsersParams): Promise<User[]> {
     const { data } = await api.get<User[]>('/users', {
       params: { ...params, page: 1, limit: 100 },

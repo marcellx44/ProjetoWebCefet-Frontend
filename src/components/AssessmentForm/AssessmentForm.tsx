@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import type { AssessmentFormValues, AssessmentType } from '@/types/assessment'
+import { getAuthErrorMessage } from '@/lib/authError'
 
 export type AssessmentFormModule = Pick<CourseModule, 'id' | 'title' | 'order'>
 
@@ -38,6 +39,7 @@ export function AssessmentForm({ assessmentId, modules, defaultValues, onSubmit 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submissionStatus, setSubmissionStatus] = useState<SubmissionStatus>('idle')
+  const [submissionError, setSubmissionError] = useState('')
   const isModule = type === 'MODULE'
   const moduleOptions = [...modules].sort((first, second) => first.order - second.order)
 
@@ -87,7 +89,8 @@ export function AssessmentForm({ assessmentId, modules, defaultValues, onSubmit 
         maxAttempts: parsedAttempts,
       })
       setSubmissionStatus('success')
-    } catch {
+    } catch (error) {
+      setSubmissionError(getAuthErrorMessage(error, 'Confira os dados e tente novamente.'))
       setSubmissionStatus('error')
     } finally {
       setIsSubmitting(false)
@@ -243,7 +246,7 @@ export function AssessmentForm({ assessmentId, modules, defaultValues, onSubmit 
             <Alert variant="destructive">
               <CircleAlert aria-hidden="true" />
               <AlertTitle>Não foi possível salvar a avaliação</AlertTitle>
-              <AlertDescription>Confira os dados e tente novamente.</AlertDescription>
+              <AlertDescription>{submissionError}</AlertDescription>
             </Alert>
           )}
         </form>

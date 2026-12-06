@@ -39,13 +39,13 @@ export function NovaAula({ basePath = '/instrutor/cursos' }: { basePath?: string
     }, { replace: true })
   }
 
-  function handleCreateModule(values: ModuleFormValues) {
-    const module = createModule(values)
+  async function handleCreateModule(values: ModuleFormValues) {
+    const module = await createModule(values)
     selectModule(module.id)
   }
 
-  function handleCreateLesson(values: LessonFormValues) {
-    createLesson(values)
+  async function handleCreateLesson(values: LessonFormValues) {
+    await createLesson(values)
     navigate(editorPath)
   }
 

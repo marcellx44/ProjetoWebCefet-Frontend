@@ -10,6 +10,15 @@ import type {
 } from '@/types/lesson'
 
 export const lessonService = {
+  async listByModule(moduleId: number): Promise<Lesson[]> {
+    const lessons: Lesson[] = []
+    for (let page = 1; ; page++) {
+      const result = await lessonService.list('', { moduleId, page, limit: 100 })
+      lessons.push(...result.data)
+      if (page >= result.meta.totalPages) return lessons
+    }
+  },
+
   async list(_accessToken: string, filters: ListLessonsParams = {}): Promise<PaginatedLessons> {
     const { data } = await api.get<LessonListResponse>('/lessons', {
       params: filters,

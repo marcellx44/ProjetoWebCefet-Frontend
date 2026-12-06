@@ -48,7 +48,7 @@ export function Painel() {
         <div className="min-w-0 xl:col-span-2">
           <InstructorCoursesTable
             courses={courses}
-            onView={(curso) => navigate(`/instrutor/cursos/${encodeURIComponent(curso.id)}`)}
+            onView={(curso) => navigate(`/instrutor/cursos/${encodeURIComponent(curso.id)}/editar`)}
             onEdit={(curso) => navigate(`/instrutor/cursos/${encodeURIComponent(curso.id)}/editar`)}
             onDelete={(curso) => navigate(`/instrutor/cursos/${encodeURIComponent(curso.id)}/excluir`, { state: { returnTo: location.pathname } })}
           />

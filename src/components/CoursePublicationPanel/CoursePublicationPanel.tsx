@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
+import { getAuthErrorMessage } from '@/lib/authError'
 
 export interface CoursePublicationRequirements {
   hasActiveModuleWithLesson: boolean
@@ -54,13 +55,13 @@ export function CoursePublicationPanel({
     setPendingAction(action)
     try {
       await handler()
-    } catch {
+    } catch (error) {
       const messages: Record<PublicationAction, string> = {
         publish: 'Não foi possível publicar o curso. Tente novamente.',
         unpublish: 'Não foi possível despublicar o curso. Tente novamente.',
         delete: 'Não foi possível excluir o curso. Tente novamente.',
       }
-      setError(messages[action])
+      setError(getAuthErrorMessage(error, messages[action]))
     } finally {
       setPendingAction(null)
     }
