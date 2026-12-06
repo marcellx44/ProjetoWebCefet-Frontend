@@ -10,17 +10,15 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip"
-import {
-    resumoPainelMock,
-    usuariosRecentesMock,
-    type ResumoPainelAdmin,
-} from "@/data/adminPanelMock"
+import { getAuthErrorMessage } from "@/lib/authError"
 import { obterIniciais } from "@/lib/utils"
+import { adminPanelService, type AdminPanelSummary } from "@/services/adminPanelService"
 import type { User } from "@/types/user"
 import { Award, Eye, KeyRound, Pencil, Shield, Tag, type LucideIcon } from "lucide-react"
+import { useEffect, useState } from "react"
 
 interface ConfigCardResumo {
-    chave: keyof ResumoPainelAdmin
+    chave: keyof AdminPanelSummary
     titulo: string
     icone: LucideIcon
 }
@@ -94,7 +92,37 @@ const colunasUsuariosRecentes: readonly ColunaDataTable<User>[] = [
 ]
 
 export const Painel = () => {
-    const resumo = resumoPainelMock
+    const [resumo, setResumo] = useState<AdminPanelSummary>()
+    const [usuarios, setUsuarios] = useState<User[]>()
+    const [erroResumo, setErroResumo] = useState("")
+    const [erroUsuarios, setErroUsuarios] = useState("")
+
+    useEffect(() => {
+        const controller = new AbortController()
+        const { signal } = controller
+
+        adminPanelService.getSummary(signal)
+            .then((dados) => {
+                if (!signal.aborted) setResumo(dados)
+            })
+            .catch((erro: unknown) => {
+                if (!signal.aborted) {
+                    setErroResumo(getAuthErrorMessage(erro, "Não foi possível carregar os totais."))
+                }
+            })
+
+        adminPanelService.listRecentUsers(signal)
+            .then((dados) => {
+                if (!signal.aborted) setUsuarios(dados)
+            })
+            .catch((erro: unknown) => {
+                if (!signal.aborted) {
+                    setErroUsuarios(getAuthErrorMessage(erro, "Não foi possível carregar os usuários recentes."))
+                }
+            })
+
+        return () => controller.abort()
+    }, [])
 
     return (
         <>
@@ -105,12 +133,16 @@ export const Painel = () => {
             />
 
             <section className="flex flex-col gap-4">
+                {erroResumo && <p role="alert" className="text-body-md text-destructive">{erroResumo}</p>}
+                {!resumo && !erroResumo && (
+                    <p role="status" className="text-body-md text-muted-foreground">Carregando totais…</p>
+                )}
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {cardsResumo.map(({ chave, titulo, icone }) => (
                         <StateCard
                             key={chave}
                             title={titulo}
-                            value={resumo[chave]}
+                            value={resumo?.[chave] ?? "—"}
                             icon={icone}
                         />
                     ))}
@@ -120,11 +152,13 @@ export const Painel = () => {
             <TooltipProvider>
                 <DataTable
                     titulo="Usuários recentes"
-                    endpoint="GET /users?limit=4&order=desc"
+                    endpoint="GET /users?limit=4&sortBy=createdAt&order=desc"
                     colunas={colunasUsuariosRecentes}
-                    dados={usuariosRecentesMock.data}
+                    dados={usuarios ?? []}
                     obterChave={(usuario) => usuario.id}
-                    mensagemVazia="Nenhum usuário recente encontrado."
+                    mensagemVazia={erroUsuarios || (usuarios
+                        ? "Nenhum usuário recente encontrado."
+                        : "Carregando usuários recentes…")}
                 />
             </TooltipProvider>
         </>
