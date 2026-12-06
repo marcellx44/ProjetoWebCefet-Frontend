@@ -1,10 +1,25 @@
 import api from './api'
-import type { CreateProgressPayload, Progress, UpdateProgressPayload } from '@/types/progress'
+import type { CreateProgressPayload, Progress, ProgressDetails, UpdateProgressPayload } from '@/types/progress'
 
 export const progressService = {
   async listByCourse(courseId: number, accessToken: string): Promise<Progress[]> {
-    const { data } = await api.get<Progress[]>('/progress', {
-      params: { courseId, page: 1, limit: 100 },
+    const progress: Progress[] = []
+    const limit = 100
+    let page = 1
+
+    while (true) {
+      const { data } = await api.get<Progress[]>('/progress', {
+        params: { courseId, page, limit },
+        headers: { Authorization: `Bearer ${accessToken}` },
+      })
+      progress.push(...data)
+      if (data.length < limit) return progress
+      page += 1
+    }
+  },
+
+  async getById(id: number, accessToken: string): Promise<ProgressDetails> {
+    const { data } = await api.get<ProgressDetails>(`/progress/${id}`, {
       headers: { Authorization: `Bearer ${accessToken}` },
     })
     return data
