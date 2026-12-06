@@ -1,6 +1,6 @@
 # CursosCefet · Frontend
 
-Plataforma de cursos online desenvolvida para a disciplina de Programação Web do CEFET-RJ. Este repositório contém o frontend; o backend fica em [Manudrel/Projeto-Web](https://github.com/Manudrel/Projeto-Web).
+Plataforma de cursos online desenvolvida para a disciplina de Programação Web do CEFET-RJ. Este repositório contém o frontend; o backend fica em [Manudrel/Projeto-Web](https://github.com/Manudrel/Projeto-Web) e o Figma em [Design-System](https://www.figma.com/design/LAo0iNf6TD1rPP7bz3JzBx/CursosCefet?node-id=4-7&p=f&t=qZYe9w3DghaQfVrt-0).
 
 A plataforma tem três perfis de acesso:
 
