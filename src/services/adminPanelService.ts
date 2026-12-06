@@ -1,7 +1,7 @@
 import api from '@/lib/api'
 import { certificateService } from './certificateService'
 import type { PaginationMeta } from '@/types/profile'
-import type { User } from '@/types/user'
+import type { PaginatedUsers, User } from '@/types/user'
 
 export interface AdminPanelSummary {
     categories: number
@@ -29,10 +29,10 @@ export const adminPanelService = {
     },
 
     async listRecentUsers(signal: AbortSignal): Promise<User[]> {
-        const { data } = await api.get<User[]>('/users', {
+        const { data } = await api.get<PaginatedUsers>('/users', {
             params: { page: 1, limit: 4, sortBy: 'createdAt', order: 'desc' },
             signal,
         })
-        return data
+        return data.data
     },
 }
