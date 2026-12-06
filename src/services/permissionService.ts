@@ -18,6 +18,19 @@ export const permissionService = {
         return data
     },
 
+    async listAll(signal: AbortSignal): Promise<Permission[]> {
+        const limit = 100
+        const firstPage = await permissionService.list({ page: 1, limit }, signal)
+        const permissions = [...firstPage.data]
+
+        for (let page = 2; page <= firstPage.meta.totalPages; page++) {
+            const { data } = await permissionService.list({ page, limit }, signal)
+            permissions.push(...data)
+        }
+
+        return permissions
+    },
+
     async create(payload: CreatePermissionPayload): Promise<Permission> {
         const { data } = await api.post<Permission>('/permissions', payload, {
             headers: authHeaders(),

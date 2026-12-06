@@ -12,22 +12,16 @@ import {
 } from '@/components/ui/breadcrumb'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { permissoesMock } from '@/data/permissionsMock'
 import { getAuthErrorMessage } from '@/lib/authError'
+import { permissionService } from '@/services/permissionService'
 import { profileService } from '@/services/profileService'
-import { PERMISSION_RESOURCES } from '@/types/permission'
-import type { Profile, ProfileRole } from '@/types/profile'
+import { PERMISSION_RESOURCES, type Permission } from '@/types/permission'
+import type { Profile } from '@/types/profile'
 
-const gruposDePermissoes = PERMISSION_RESOURCES.map((recurso) => ({
-    recurso,
-    permissoes: permissoesMock.filter((permissao) => permissao.resource === recurso),
-})).filter(({ permissoes }) => permissoes.length > 0)
-
-const permissoesSalvasPorPerfil = new Map<number, ReadonlySet<number>>()
-const permissoesSimuladasPorPapel: Record<ProfileRole, readonly number[]> = {
-    ADMIN: permissoesMock.map(({ id }) => id),
-    INSTRUCTOR: [1, 2, 3, 4, 5, 6, 16, 18, 19, 20],
-    STUDENT: [2, 16, 21],
+interface DadosPermissoesPerfil {
+    perfil: Profile
+    catalogo: Permission[]
+    selecaoInicial: ReadonlySet<number>
 }
 
 export const PermissoesPerfil = () => {
@@ -36,30 +30,45 @@ export const PermissoesPerfil = () => {
 }
 
 function CarregarPerfil({ id }: { id: string | undefined }) {
-    const [perfil, setPerfil] = useState<Profile | null>()
+    const perfilId = Number(id)
+    const idValido = Number.isSafeInteger(perfilId) && perfilId > 0
+    const [dados, setDados] = useState<DadosPermissoesPerfil>()
     const [erro, setErro] = useState('')
 
     useEffect(() => {
-        let ativo = true
+        if (!idValido) return
 
-        profileService.list()
-            .then((perfis) => {
-                if (ativo) setPerfil(perfis.find((item) => String(item.id) === id) ?? null)
+        const controller = new AbortController()
+        const { signal } = controller
+        Promise.all([profileService.getById(perfilId, signal), permissionService.listAll(signal)])
+            .then(([perfil, catalogo]) => {
+                if (signal.aborted) return
+
+                const nomesVinculados = new Set(perfil.permissions)
+                const selecaoInicial = new Set(
+                    catalogo.filter(({ name }) => nomesVinculados.has(name)).map(({ id }) => id),
+                )
+                if (selecaoInicial.size !== nomesVinculados.size) {
+                    setErro('O catálogo mudou durante a consulta. Recarregue a página para tentar novamente.')
+                    return
+                }
+                setDados({ perfil, catalogo, selecaoInicial })
             })
             .catch((falha: unknown) => {
-                if (ativo) setErro(getAuthErrorMessage(falha, 'Não foi possível carregar o perfil.'))
+                if (!signal.aborted) {
+                    setErro(getAuthErrorMessage(falha, 'Não foi possível carregar as permissões do perfil.'))
+                    controller.abort()
+                }
             })
 
-        return () => {
-            ativo = false
-        }
-    }, [id])
+        return () => controller.abort()
+    }, [idValido, perfilId])
 
-    if (perfil === undefined && !erro) {
+    if (idValido && !dados && !erro) {
         return <p role="status">Carregando perfil…</p>
     }
 
-    if (!perfil) {
+    if (!dados) {
         return (
             <>
                 <PageHeader
@@ -73,15 +82,20 @@ function CarregarPerfil({ id }: { id: string | undefined }) {
         )
     }
 
-    return <FormularioPermissoesPerfil key={perfil.id} perfil={perfil} />
+    return <FormularioPermissoesPerfil {...dados} />
 }
 
-function FormularioPermissoesPerfil({ perfil }: { perfil: Profile }) {
-    const [permissoesSalvas, setPermissoesSalvas] = useState(() =>
-        permissoesSalvasPorPerfil.get(perfil.id) ?? new Set(permissoesSimuladasPorPapel[perfil.role]),
-    )
-    const [selecionadas, setSelecionadas] = useState(permissoesSalvas)
+function FormularioPermissoesPerfil({ perfil, catalogo, selecaoInicial }: DadosPermissoesPerfil) {
+    const [permissoesSalvas, setPermissoesSalvas] = useState(selecaoInicial)
+    const [selecionadas, setSelecionadas] = useState(selecaoInicial)
     const [confirmacao, setConfirmacao] = useState(false)
+    const [salvando, setSalvando] = useState(false)
+    const [erro, setErro] = useState('')
+
+    const gruposDePermissoes = PERMISSION_RESOURCES.map((recurso) => ({
+        recurso,
+        permissoes: catalogo.filter((permissao) => permissao.resource === recurso),
+    })).filter(({ permissoes }) => permissoes.length > 0)
 
     const temAlteracoes =
         selecionadas.size !== permissoesSalvas.size ||
@@ -95,12 +109,23 @@ function FormularioPermissoesPerfil({ perfil }: { perfil: Profile }) {
             return proxima
         })
         setConfirmacao(false)
+        setErro('')
     }
 
-    function salvarPermissoes() {
-        permissoesSalvasPorPerfil.set(perfil.id, selecionadas)
-        setPermissoesSalvas(selecionadas)
-        setConfirmacao(true)
+    async function salvarPermissoes() {
+        if (!temAlteracoes || salvando) return
+
+        setSalvando(true)
+        setErro('')
+        try {
+            await profileService.update(perfil.id, { permissionIds: [...selecionadas] })
+            setPermissoesSalvas(selecionadas)
+            setConfirmacao(true)
+        } catch (falha) {
+            setErro(getAuthErrorMessage(falha, 'Não foi possível salvar as permissões do perfil.'))
+        } finally {
+            setSalvando(false)
+        }
     }
 
     return (
@@ -121,16 +146,19 @@ function FormularioPermissoesPerfil({ perfil }: { perfil: Profile }) {
 
             <PageHeader
                 titulo={`Permissões · ${perfil.name}`}
-                descricao="Simulação de permissões. As alterações duram até recarregar a página."
+                descricao="Marque as permissões do perfil. Ao salvar, a seleção substitui as permissões atuais."
                 acao={
-                    <Button type="button" disabled={!temAlteracoes} onClick={salvarPermissoes}>
+                    <Button type="button" disabled={!temAlteracoes || salvando} onClick={salvarPermissoes}>
                         <Check className="size-4" aria-hidden="true" />
-                        Salvar
+                        {salvando ? 'Salvando…' : 'Salvar'}
                     </Button>
                 }
             />
 
             <Card className="gap-0 overflow-hidden rounded-lg border border-border py-0 ring-0">
+                {catalogo.length === 0 && (
+                    <p className="px-4 py-3 text-body-sm text-muted-foreground">Nenhuma permissão cadastrada.</p>
+                )}
                 {gruposDePermissoes.map(({ recurso, permissoes }) => (
                     <div
                         key={recurso}
@@ -144,13 +172,14 @@ function FormularioPermissoesPerfil({ perfil }: { perfil: Profile }) {
                                         <input
                                             type="checkbox"
                                             checked={selecionadas.has(permissao.id)}
+                                            disabled={salvando}
                                             onChange={(event) =>
                                                 alterarSelecao(permissao.id, event.currentTarget.checked)
                                             }
                                             aria-label={permissao.name}
                                             className="size-4 accent-primary"
                                         />
-                                        {permissao.name.split(':')[1] ?? permissao.name}
+                                        {permissao.name.slice(permissao.name.indexOf(':') + 1)}
                                     </label>
                                 </li>
                             ))}
@@ -164,8 +193,9 @@ function FormularioPermissoesPerfil({ perfil }: { perfil: Profile }) {
                     {selecionadas.size} {selecionadas.size === 1 ? 'selecionada' : 'selecionadas'}
                 </span>
             </p>
+            {erro && <p role="alert" className="text-body-sm text-destructive">{erro}</p>}
             <p role="status" className="text-body-sm text-success-text empty:hidden">
-                {confirmacao && 'Seleção salva nesta simulação.'}
+                {confirmacao && 'Permissões salvas.'}
             </p>
         </>
     )

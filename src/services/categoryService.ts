@@ -25,4 +25,8 @@ export const categoryService = {
         })
         return data
     },
+
+    async delete(id: number): Promise<void> {
+        await api.delete(`/categories/${id}`, { headers: authHeaders() })
+    },
 }

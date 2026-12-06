@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Eye, Pencil, Plus, type LucideIcon } from 'lucide-react'
+import { Eye, Pencil, Plus, Trash2, type LucideIcon } from 'lucide-react'
 import { CategoryPanel } from '@/components/CategoryPanel/CategoryPanel'
+import { ConfirmarAcaoDialog } from '@/components/ConfirmarAcaoDialog/ConfirmarAcaoDialog'
 import { DataTable, type ColunaDataTable } from '@/components/DataTable/DataTable'
 import { PageHeader } from '@/components/PageHeader/PageHeader'
 import { StatusBadge } from '@/components/StatusBadge/StatusBadge'
@@ -23,6 +24,7 @@ const ITENS_POR_PAGINA = 5
 function criarColunasCategorias(
     onVisualizar: (categoria: Category) => void,
     onEditar: (categoria: Category) => void,
+    onExcluir: (categoria: Category) => void,
 ): readonly ColunaDataTable<Category>[] {
     const acoes: readonly {
         rotulo: string
@@ -31,6 +33,7 @@ function criarColunasCategorias(
     }[] = [
         { rotulo: 'Visualizar', icone: Eye, onAction: onVisualizar },
         { rotulo: 'Editar', icone: Pencil, onAction: onEditar },
+        { rotulo: 'Excluir', icone: Trash2, onAction: onExcluir },
     ]
 
     return [
@@ -87,9 +90,11 @@ export const Categorias = () => {
     const [paginaAtual, setPaginaAtual] = useState(1)
     const [atualizacao, setAtualizacao] = useState(0)
     const [painel, setPainel] = useState<EstadoPainel>(null)
+    const [categoriaParaExcluir, setCategoriaParaExcluir] = useState<Category | null>(null)
     const [salvando, setSalvando] = useState(false)
     const [erroLista, setErroLista] = useState('')
     const [erroPainel, setErroPainel] = useState('')
+    const [erroExclusao, setErroExclusao] = useState('')
     const [mensagem, setMensagem] = useState('')
 
     useEffect(() => {
@@ -119,7 +124,15 @@ export const Categorias = () => {
     const colunasCategorias = criarColunasCategorias(
         (categoria) => abrirPainel({ id: categoria.id, modo: 'view' }),
         (categoria) => abrirPainel({ id: categoria.id, modo: 'edit' }),
+        abrirExclusao,
     )
+
+    function abrirExclusao(categoria: Category) {
+        if (salvando) return
+        setMensagem('')
+        setErroExclusao('')
+        setCategoriaParaExcluir(categoria)
+    }
 
     function abrirPainel(proximo: EstadoPainel) {
         if (salvando) return
@@ -136,6 +149,12 @@ export const Categorias = () => {
         setPaginaAtual(pagina)
     }
 
+    function recarregarLista() {
+        setLista(undefined)
+        setErroLista('')
+        setAtualizacao((valor) => valor + 1)
+    }
+
     async function salvarCategoria(operacao: () => Promise<Category>, sucesso: string) {
         if (!accessToken || salvando) return
         setSalvando(true)
@@ -145,11 +164,28 @@ export const Categorias = () => {
             await operacao()
             setPainel(null)
             setMensagem(sucesso)
-            setLista(undefined)
-            setErroLista('')
-            setAtualizacao((valor) => valor + 1)
+            recarregarLista()
         } catch (erro) {
             setErroPainel(getAuthErrorMessage(erro, 'Não foi possível salvar a categoria.'))
+        } finally {
+            setSalvando(false)
+        }
+    }
+
+    async function excluirCategoria() {
+        if (!accessToken || salvando || !categoriaParaExcluir) return
+
+        setSalvando(true)
+        setErroExclusao('')
+        try {
+            await categoryService.delete(categoriaParaExcluir.id)
+            setCategoriaParaExcluir(null)
+            setPainel(null)
+            setMensagem('Categoria excluída.')
+            if (lista?.data.length === 1 && paginaAtual > 1) setPaginaAtual(paginaAtual - 1)
+            recarregarLista()
+        } catch (erro) {
+            setErroExclusao(getAuthErrorMessage(erro, 'Não foi possível excluir a categoria.'))
         } finally {
             setSalvando(false)
         }
@@ -213,6 +249,18 @@ export const Categorias = () => {
                     />
                 )}
             </div>
+
+            {categoriaParaExcluir && (
+                <ConfirmarAcaoDialog
+                    titulo={`Excluir a categoria ${categoriaParaExcluir.name}?`}
+                    descricao="A categoria será removida da lista."
+                    rotuloConfirmacao="Excluir categoria"
+                    operando={salvando}
+                    erro={erroExclusao}
+                    onVoltar={() => setCategoriaParaExcluir(null)}
+                    onConfirmar={excluirCategoria}
+                />
+            )}
         </>
     )
 }
