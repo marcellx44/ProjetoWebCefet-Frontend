@@ -7,6 +7,13 @@ export interface Progress {
   createdAt: string
 }
 
+export interface ProgressDetails extends Progress {
+  userId: number
+  courseId: number
+  enrollmentStatus: 'ACTIVE' | 'CANCELLED' | 'COMPLETED'
+  instructorId: number
+}
+
 export interface CreateProgressPayload {
   enrollmentId: number
   lessonId: number
