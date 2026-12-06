@@ -37,6 +37,23 @@ export interface AssessmentAttemptDetails extends AssessmentAttempt {
   answers: AssessmentAnswer[]
 }
 
+export interface CreateAssessmentPayload {
+  courseId: number
+  moduleId?: number
+  title: string
+  type: AssessmentType
+  minScoreToPass: number
+  maxAttempts?: number
+}
+
+export interface UpdateAssessmentPayload {
+  title?: string
+  moduleId?: number | null
+  type?: AssessmentType
+  minScoreToPass?: number
+  maxAttempts?: number
+}
+
 export type AssessmentFormValues = Pick<Assessment,
   'title' | 'type' | 'moduleId' | 'minScoreToPass' | 'maxAttempts'
 >

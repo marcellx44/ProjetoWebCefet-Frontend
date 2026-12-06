@@ -1,5 +1,13 @@
 import api from '@/lib/api'
-import type { Assessment, AssessmentAnswer, AssessmentAttempt, AssessmentAttemptDetails, AssessmentQuestion } from '@/types/assessment'
+import type {
+  Assessment,
+  AssessmentAnswer,
+  AssessmentAttempt,
+  AssessmentAttemptDetails,
+  AssessmentQuestion,
+  CreateAssessmentPayload,
+  UpdateAssessmentPayload,
+} from '@/types/assessment'
 
 export interface CreateAssessmentAttemptPayload {
   enrollmentId: number
@@ -17,6 +25,16 @@ export const assessmentService = {
 
   async getById(id: number, _accessToken: string): Promise<Assessment> {
     const { data } = await api.get<Assessment>(`/assessments/${id}`)
+    return data
+  },
+
+  async create(payload: CreateAssessmentPayload, _accessToken: string): Promise<Assessment> {
+    const { data } = await api.post<Assessment>('/assessments', payload)
+    return data
+  },
+
+  async update(id: number, payload: UpdateAssessmentPayload, _accessToken: string): Promise<Assessment> {
+    const { data } = await api.patch<Assessment>(`/assessments/${id}`, payload)
     return data
   },
 
