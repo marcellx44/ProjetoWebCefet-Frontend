@@ -2,6 +2,7 @@ import { useEffect, useId, useState, type SubmitEvent } from 'react'
 import { isAxiosError } from 'axios'
 import { Award, CircleAlert } from 'lucide-react'
 import { DataTable, type ColunaDataTable } from '@/components/DataTable/DataTable'
+import { FilterBar } from '@/components/FilterBar/FilterBar'
 import { FormField } from '@/components/FormField/FormField'
 import { PageHeader } from '@/components/PageHeader/PageHeader'
 import { StatusBadge } from '@/components/StatusBadge/StatusBadge'
@@ -11,12 +12,20 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { getAuthErrorMessage } from '@/lib/authError'
 import { getAuthSession } from '@/lib/authSession'
-import { certificateService } from '@/services/certificateService'
+import { certificateService, type CertificateFilters } from '@/services/certificateService'
 import type { Certificate, PaginatedCertificates } from '@/types/certificate'
 
 const LIMITE = 10
 const formatarData = new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC' })
 const cursosVazios = new Map<number, string>()
+
+interface FiltrosCertificados {
+    userId: string
+    courseId: number | 'all'
+    status: Certificate['status'] | 'all'
+}
+
+const filtrosIniciais: FiltrosCertificados = { userId: '', courseId: 'all', status: 'all' }
 
 const criarColunas = (
     alunos: ReadonlyMap<number, string>,
@@ -38,6 +47,8 @@ export function CertificadosAdmin() {
     const id = useId()
     const accessToken = getAuthSession()?.tokens.accessToken
     const [pagina, setPagina] = useState(1)
+    const [filtros, setFiltros] = useState(filtrosIniciais)
+    const [filtrosAplicados, setFiltrosAplicados] = useState<CertificateFilters>({})
     const [lista, setLista] = useState<PaginatedCertificates>()
     const [alunos, setAlunos] = useState(new Map<number, string>())
     const [cursos, setCursos] = useState<Map<number, string>>()
@@ -54,7 +65,7 @@ export function CertificadosAdmin() {
 
         const controller = new AbortController()
         const { signal } = controller
-        certificateService.list(pagina, LIMITE, signal)
+        certificateService.list(pagina, LIMITE, signal, filtrosAplicados)
             .then(async (resposta) => {
                 if (signal.aborted) return
                 setLista(resposta)
@@ -65,7 +76,7 @@ export function CertificadosAdmin() {
                 if (!signal.aborted) setErroLista(getAuthErrorMessage(falha, 'Não foi possível listar os certificados.'))
             })
         return () => controller.abort()
-    }, [accessToken, pagina, atualizacao])
+    }, [accessToken, pagina, atualizacao, filtrosAplicados])
 
     useEffect(() => {
         if (!accessToken) return
@@ -81,6 +92,17 @@ export function CertificadosAdmin() {
             })
         return () => controller.abort()
     }, [accessToken])
+
+    function aplicarFiltros() {
+        setLista(undefined)
+        setErroLista('')
+        setPagina(1)
+        setFiltrosAplicados({
+            userId: filtros.userId.trim() ? Number(filtros.userId) : undefined,
+            courseId: filtros.courseId === 'all' ? undefined : filtros.courseId,
+            status: filtros.status === 'all' ? undefined : filtros.status,
+        })
+    }
 
     async function emitir(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault()
@@ -116,6 +138,56 @@ export function CertificadosAdmin() {
     return (
         <>
             <PageHeader rota="// Admin · Certificados" titulo="Certificados" descricao="Somente o administrador emite certificados." />
+            <FilterBar ariaLabel="Filtros de certificados" onFilter={aplicarFiltros}>
+                <div>
+                    <label className="sr-only" htmlFor={`${id}-filtro-aluno`}>ID do aluno</label>
+                    <Input
+                        id={`${id}-filtro-aluno`}
+                        type="number"
+                        min={1}
+                        max={Number.MAX_SAFE_INTEGER}
+                        step={1}
+                        placeholder="ID do aluno"
+                        value={filtros.userId}
+                        onChange={(event) => setFiltros({ ...filtros, userId: event.target.value })}
+                        className="h-11 bg-card px-4 text-body-md"
+                    />
+                </div>
+                <div>
+                    <label className="sr-only" htmlFor={`${id}-filtro-curso`}>Curso</label>
+                    <Select<FiltrosCertificados['courseId']>
+                        value={filtros.courseId}
+                        disabled={!cursos?.size}
+                        onValueChange={(courseId) => setFiltros({ ...filtros, courseId: courseId ?? 'all' })}
+                    >
+                        <SelectTrigger id={`${id}-filtro-curso`} className="h-11 bg-card px-4 text-body-md">
+                            <SelectValue>{(valor) => `Curso: ${typeof valor === 'number' ? cursos?.get(valor) : 'todos'}`}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">todos</SelectItem>
+                            {Array.from(cursos ?? [], ([cursoId, nome]) => (
+                                <SelectItem key={cursoId} value={cursoId}>{nome}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+                <div>
+                    <label className="sr-only" htmlFor={`${id}-filtro-status`}>Status</label>
+                    <Select<FiltrosCertificados['status']>
+                        value={filtros.status}
+                        onValueChange={(status) => setFiltros({ ...filtros, status: status ?? 'all' })}
+                    >
+                        <SelectTrigger id={`${id}-filtro-status`} className="h-11 bg-card px-4 text-body-md">
+                            <SelectValue>{(status) => `Status: ${status === 'all' || !status ? 'todos' : status}`}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">todos</SelectItem>
+                            <SelectItem value="VALID">VALID</SelectItem>
+                            <SelectItem value="REVOKED">REVOKED</SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+            </FilterBar>
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)]">
                 <DataTable
                     colunas={criarColunas(alunos, cursos ?? cursosVazios)}
