@@ -1,4 +1,4 @@
-import api from './api'
+import api from '@/lib/api'
 import { mapLesson } from '@/data/lessonMapper'
 import type {
   CreateLessonPayload,
@@ -10,10 +10,9 @@ import type {
 } from '@/types/lesson'
 
 export const lessonService = {
-  async list(accessToken: string, filters: ListLessonsParams = {}): Promise<PaginatedLessons> {
+  async list(_accessToken: string, filters: ListLessonsParams = {}): Promise<PaginatedLessons> {
     const { data } = await api.get<LessonListResponse>('/lessons', {
       params: filters,
-      headers: { Authorization: `Bearer ${accessToken}` },
     })
     return {
       data: mapLesson(data.data),
@@ -21,30 +20,22 @@ export const lessonService = {
     }
   },
 
-  async getById(id: number, accessToken: string): Promise<Lesson> {
-    const { data } = await api.get<Lesson>(`/lessons/${id}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
+  async getById(id: number, _accessToken: string): Promise<Lesson> {
+    const { data } = await api.get<Lesson>(`/lessons/${id}`)
     return data
   },
 
-  async create(payload: CreateLessonPayload, accessToken: string): Promise<Lesson> {
-    const { data } = await api.post<Lesson>('/lessons', payload, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
+  async create(payload: CreateLessonPayload, _accessToken: string): Promise<Lesson> {
+    const { data } = await api.post<Lesson>('/lessons', payload)
     return data
   },
 
-  async update(id: number, payload: UpdateLessonPayload, accessToken: string): Promise<Lesson> {
-    const { data } = await api.patch<Lesson>(`/lessons/${id}`, payload, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
+  async update(id: number, payload: UpdateLessonPayload, _accessToken: string): Promise<Lesson> {
+    const { data } = await api.patch<Lesson>(`/lessons/${id}`, payload)
     return data
   },
 
-  async delete(id: number, accessToken: string): Promise<void> {
-    await api.delete(`/lessons/${id}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
+  async delete(id: number, _accessToken: string): Promise<void> {
+    await api.delete(`/lessons/${id}`)
   },
 }

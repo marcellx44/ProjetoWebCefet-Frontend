@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { useLocation, useNavigate, useOutletContext } from 'react-router'
 import { DeleteCourseDialog } from '@/components/DeleteCourseDialog/DeleteCourseDialog'
 import type { InstructorCourseContext } from '@/components/InstructorCourseProvider/InstructorCourseProvider'
-import api from '@/services/api'
+import api from '@/lib/api'
 import { EditarCurso } from '../EditarCurso/EditarCurso'
 import { Painel } from '../Painel/Painel'
 

@@ -1,8 +1,8 @@
-import api from './api'
+import api from '@/lib/api'
 import type { CreateProgressPayload, Progress, ProgressDetails, UpdateProgressPayload } from '@/types/progress'
 
 export const progressService = {
-  async listByCourse(courseId: number, accessToken: string): Promise<Progress[]> {
+  async listByCourse(courseId: number, _accessToken: string): Promise<Progress[]> {
     const progress: Progress[] = []
     const limit = 100
     let page = 1
@@ -10,7 +10,6 @@ export const progressService = {
     while (true) {
       const { data } = await api.get<Progress[]>('/progress', {
         params: { courseId, page, limit },
-        headers: { Authorization: `Bearer ${accessToken}` },
       })
       progress.push(...data)
       if (data.length < limit) return progress
@@ -18,24 +17,18 @@ export const progressService = {
     }
   },
 
-  async getById(id: number, accessToken: string): Promise<ProgressDetails> {
-    const { data } = await api.get<ProgressDetails>(`/progress/${id}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
+  async getById(id: number, _accessToken: string): Promise<ProgressDetails> {
+    const { data } = await api.get<ProgressDetails>(`/progress/${id}`)
     return data
   },
 
-  async create(payload: CreateProgressPayload, accessToken: string): Promise<Progress> {
-    const { data } = await api.post<Progress>('/progress', payload, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
+  async create(payload: CreateProgressPayload, _accessToken: string): Promise<Progress> {
+    const { data } = await api.post<Progress>('/progress', payload)
     return data
   },
 
-  async update(id: number, payload: UpdateProgressPayload, accessToken: string): Promise<Progress> {
-    const { data } = await api.patch<Progress>(`/progress/${id}`, payload, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    })
+  async update(id: number, payload: UpdateProgressPayload, _accessToken: string): Promise<Progress> {
+    const { data } = await api.patch<Progress>(`/progress/${id}`, payload)
     return data
   },
 }
