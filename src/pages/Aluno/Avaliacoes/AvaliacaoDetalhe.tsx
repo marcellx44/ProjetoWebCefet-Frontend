@@ -110,10 +110,11 @@ function Avaliacao({ assessmentId, accessToken }: { assessmentId: number; access
   const previousAttempts = attempts.filter((item) => item.id !== attempt?.id)
   if (startingNext && attempt) previousAttempts.push(attempt)
   const attemptNumber = currentAttempt?.attemptNumber ?? (attempt?.attemptNumber ?? 0) + 1
-  const enrollmentActive = enrollment.status === 'ACTIVE'
+  const canTakeAssessment = enrollment.status === 'ACTIVE'
+    || (enrollment.status === 'COMPLETED' && assessment.type === 'FINAL')
   const score = currentAttempt?.score ?? null
   const completed = currentAttempt != null && score !== null
-  const canStartNext = completed && !currentAttempt.isApproved && attemptNumber < assessment.maxAttempts && enrollmentActive
+  const canStartNext = completed && !currentAttempt.isApproved && attemptNumber < assessment.maxAttempts && canTakeAssessment
   const saved = new Map(currentAttempt?.answers.map((answer) => [answer.assessmentQuestionId, answer]))
   const payloads = new Map<number, SubmitAssessmentAnswerPayload>()
   for (const question of questions) {
@@ -126,7 +127,7 @@ function Avaliacao({ assessmentId, accessToken }: { assessmentId: number; access
   }
   const answeredCount = questions.filter(({ id }) => saved.has(id) || payloads.has(id)).length
   const awaitingReview = currentAttempt?.score === null && questions.length > 0 && questions.every(({ id }) => saved.has(id))
-  const canSubmit = enrollmentActive && !completed && !awaitingReview && questions.length > 0
+  const canSubmit = canTakeAssessment && !completed && !awaitingReview && questions.length > 0
     && (currentAttempt != null || attemptNumber <= assessment.maxAttempts)
   const result = completed
     ? `Tentativa ${attemptNumber} ${currentAttempt.isApproved ? 'aprovada' : 'reprovada'} · Nota ${formatScore(score)}`
@@ -272,7 +273,9 @@ function Avaliacao({ assessmentId, accessToken }: { assessmentId: number; access
                 <p className="text-sm font-medium" aria-live="polite" role="status">
                   {result || `${answeredCount} de ${questions.length} ${questions.length === 1 ? 'pergunta respondida' : 'perguntas respondidas'}`}
                 </p>
-                {!enrollmentActive && <p className="mt-1 text-xs text-muted-foreground">É necessária uma matrícula ativa para enviar respostas.</p>}
+                {!canTakeAssessment && <p className="mt-1 text-xs text-muted-foreground">{assessment.type === 'FINAL'
+                  ? 'É necessária uma matrícula ativa ou concluída para enviar respostas.'
+                  : 'É necessária uma matrícula ativa para enviar respostas.'}</p>}
                 {completed && !currentAttempt.isApproved && attemptNumber >= assessment.maxAttempts && (
                   <p className="mt-1 text-xs text-muted-foreground">Limite de tentativas atingido.</p>
                 )}

@@ -5,6 +5,7 @@ import type {
   AssessmentAttempt,
   AssessmentAttemptDetails,
   AssessmentQuestion,
+  AssessmentType,
   CreateAssessmentPayload,
   UpdateAssessmentPayload,
 } from '@/types/assessment'
@@ -23,11 +24,11 @@ export const assessmentService = {
     return data
   },
 
-  async listByCourseWithAttempts(courseId: number, accessToken: string) {
+  async listByCourseWithAttempts(courseId: number, accessToken: string, type?: AssessmentType) {
     const assessments: Assessment[] = []
     for (let page = 1; ; page++) {
       const items = await assessmentService.listByCourse(courseId, accessToken, page)
-      assessments.push(...items)
+      assessments.push(...(type ? items.filter((assessment) => assessment.type === type) : items))
       if (items.length < 100) break
     }
 

@@ -10,11 +10,21 @@ import { getAuthSession } from '../../../lib/authSession'
 import { assessmentService } from '../../../services/assessmentService'
 import { courseService } from '../../../services/courseService'
 import type { Assessment, AssessmentAttempt } from '../../../types/assessment'
-import type { Course } from '../../../types/course'
+import type { Course, Enrollment } from '../../../types/course'
 
 interface AssessmentRow extends Assessment {
   courseTitle: string
   attempts: AssessmentAttempt[]
+}
+
+async function listEnrollments(accessToken: string, status: 'ACTIVE' | 'COMPLETED') {
+  const enrollments: Enrollment[] = []
+  const limit = 100
+  for (let page = 1; ; page++) {
+    const items = await courseService.listOwnEnrollments(accessToken, { status, page, limit })
+    enrollments.push(...items)
+    if (items.length < limit) return enrollments
+  }
 }
 
 function Avaliacoes() {
@@ -30,12 +40,14 @@ function Avaliacoes() {
     let active = true
 
     Promise.all([
-      courseService.listOwnEnrollments(accessToken, { status: 'ACTIVE' }),
+      listEnrollments(accessToken, 'ACTIVE'),
+      listEnrollments(accessToken, 'COMPLETED'),
       courseService.list(accessToken, { page: 1, limit: 100 }),
-    ]).then(async ([enrollments, courses]) => {
-      const courseIds = [...new Set(enrollments.map(({ courseId }) => courseId))]
+    ]).then(async ([activeEnrollments, completedEnrollments, courses]) => {
+      const activeCourseIds = new Set(activeEnrollments.map(({ courseId }) => courseId))
+      const courseIds = [...new Set([...activeCourseIds, ...completedEnrollments.map(({ courseId }) => courseId)])]
       const assessmentGroups = await Promise.all(courseIds.map((courseId) =>
-        assessmentService.listByCourseWithAttempts(courseId, accessToken),
+        assessmentService.listByCourseWithAttempts(courseId, accessToken, activeCourseIds.has(courseId) ? undefined : 'FINAL'),
       ))
       const coursesById = new Map<number, Course>(courses.map((course) => [course.id, course]))
       const rows: AssessmentRow[] = assessmentGroups.flat().map((assessment) => ({
@@ -67,15 +79,14 @@ function Avaliacoes() {
         <header>
           <p className="mb-[5px] font-mono text-[9px] tracking-[0.04em] text-[#64748b]">// ALUNO · AVALIAÇÕES</p>
           <h1 className="m-0 text-[22px] font-semibold leading-[1.3] text-[#111827]">Avaliações</h1>
-          <span className="mt-[5px] block text-[11px] text-[#64748b]">Avaliações dos cursos em que você tem matrícula ativa.</span>
+          <span className="mt-[5px] block text-[11px] text-[#64748b]">Avaliações de cursos com matrícula ativa e provas finais de cursos concluídos.</span>
         </header>
 
         <Separator className="mb-4 mt-[18px]" />
-        <p className="mb-[17px] mt-0 font-mono text-[9px] text-[#64748b]">GET /enrollments?status=ACTIVE&nbsp; · &nbsp;GET /assessments?courseId=…</p>
 
         {loading ? <p className="my-7 text-center text-[13px] text-[#64748b]" role="status">Carregando avaliações…</p>
           : error ? <div className="my-7 text-center text-[13px] text-destructive" role="alert">{error}<div><button className="mt-2 text-primary underline" type="button" onClick={() => { setLoading(true); setRetry((count) => count + 1) }}>Tentar novamente</button></div></div>
-            : assessments.length === 0 ? <p className="my-7 text-center text-[13px] text-[#64748b]">Não há avaliações cadastradas para seus cursos com matrícula ativa.</p>
+            : assessments.length === 0 ? <p className="my-7 text-center text-[13px] text-[#64748b]">Não há avaliações disponíveis para suas matrículas.</p>
               : (
                 <div className="overflow-x-auto rounded-[5px] border border-border bg-white">
                   <Table aria-label="Avaliações dos cursos matriculados" className="min-w-[760px] border-collapse text-left text-foreground">
