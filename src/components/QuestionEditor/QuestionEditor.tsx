@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
+import type { Question } from '@/types/question'
 
 export interface OptionDraft {
   key: string
@@ -15,6 +16,8 @@ export interface OptionDraft {
 export interface QuestionDraft {
   key: string
   id?: number
+  type?: Question['type']
+  correctAnswer?: string | null
   statement: string
   options: OptionDraft[]
 }
@@ -76,6 +79,14 @@ export const QuestionEditor = ({ question, index, error, disabled, canRemove, on
           )}
         </FormField>
 
+        {question.type === 'DISCURSIVE' ? (
+          <FormField id={`${id}-correct-answer`} label="Resposta de referência (opcional)">
+            {(control) => (
+              <Textarea {...control} value={question.correctAnswer ?? ''} disabled={disabled}
+                onChange={(event) => onChange({ ...question, correctAnswer: event.target.value })} />
+            )}
+          </FormField>
+        ) : (
         <fieldset className="space-y-2" aria-describedby={error ? errorId : undefined}>
           <legend className="text-label-md text-foreground">Alternativas</legend>
           <p className="text-body-sm text-muted-foreground">Marque a alternativa correta. Mínimo de {MIN_ALTERNATIVAS} alternativas.</p>
@@ -125,6 +136,7 @@ export const QuestionEditor = ({ question, index, error, disabled, canRemove, on
             Adicionar alternativa
           </Button>
         </fieldset>
+        )}
 
         {error && <p id={errorId} className="text-body-sm text-destructive-text">{error}</p>}
       </CardContent>

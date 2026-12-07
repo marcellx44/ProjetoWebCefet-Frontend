@@ -26,6 +26,7 @@ const novaAlternativa = (): OptionDraft => ({ key: crypto.randomUUID(), text: ''
 
 const novaPergunta = (): QuestionDraft => ({
   key: crypto.randomUUID(),
+  type: 'MULTIPLE_CHOICE',
   statement: '',
   options: [novaAlternativa(), novaAlternativa()],
 })
@@ -35,6 +36,8 @@ const paraRascunhos = (perguntas: Question[]): QuestionDraft[] => {
   return perguntas.map((pergunta) => ({
       key: String(pergunta.id),
       id: pergunta.id,
+      type: pergunta.type,
+      correctAnswer: pergunta.correctAnswer,
       statement: pergunta.question,
       options: pergunta.options.map((option) => ({ key: String(option.id), text: option.description, isCorrect: option.isCorrect })),
     }))
@@ -42,9 +45,10 @@ const paraRascunhos = (perguntas: Question[]): QuestionDraft[] => {
 
 const validar = (pergunta: QuestionDraft) => {
   if (!pergunta.statement.trim()) return 'Escreva o enunciado da pergunta.'
+  if (pergunta.type === 'DISCURSIVE') return undefined
   if (pergunta.options.length < 2) return 'A pergunta precisa de pelo menos 2 alternativas.'
   if (pergunta.options.some((option) => !option.text.trim())) return 'Preencha o texto de todas as alternativas.'
-  if (!pergunta.options.some((option) => option.isCorrect)) return 'Marque a alternativa correta.'
+  if (pergunta.options.filter((option) => option.isCorrect).length !== 1) return 'Marque exatamente uma alternativa correta.'
   return undefined
 }
 
@@ -126,8 +130,9 @@ export const PerguntasAvaliacao = () => {
         const pergunta = atualizadas[index]
         const payload = {
           question: pergunta.statement.trim(),
-          type: 'MULTIPLE_CHOICE' as const,
-          options: pergunta.options.map((option) => ({
+          type: pergunta.type ?? 'MULTIPLE_CHOICE',
+          correctAnswer: pergunta.type === 'DISCURSIVE' ? pergunta.correctAnswer ?? null : null,
+          options: pergunta.type === 'DISCURSIVE' ? [] : pergunta.options.map((option) => ({
             description: option.text.trim(),
             isCorrect: option.isCorrect,
           })),
@@ -258,7 +263,7 @@ export const PerguntasAvaliacao = () => {
                 <Alert variant="warning">
                   <CircleAlert aria-hidden="true" />
                   <AlertTitle>Regras</AlertTitle>
-                  <AlertDescription>Toda pergunta precisa de um enunciado, pelo menos 2 alternativas e 1 correta.</AlertDescription>
+                  <AlertDescription>Toda pergunta precisa de um enunciado. Múltipla escolha exige pelo menos 2 alternativas e exatamente 1 correta.</AlertDescription>
                 </Alert>
 
                 <div className="grid">
