@@ -1,10 +1,12 @@
 import { useId, useState, type SubmitEvent } from 'react'
 import { CircleAlert, CircleCheck, LoaderCircle, Plus } from 'lucide-react'
-import type { CourseModule } from '@/components/CourseModuleCard/CourseModuleCard'
+import type { CourseModule } from '@/types/course'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { getAuthErrorMessage } from '@/lib/authError'
 import {
   Select,
   SelectContent,
@@ -13,7 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
-export type ModuleFormValues = Pick<CourseModule, 'title' | 'order' | 'status'>
+export type ModuleFormValues = Pick<CourseModule, 'title' | 'description' | 'order' | 'status'>
 
 interface ModuleFormProps {
   mode?: 'create' | 'edit'
@@ -32,11 +34,13 @@ export function ModuleForm({ mode = 'create', moduleId, courseId, defaultValues,
   const id = useId()
   const isEditing = mode === 'edit'
   const [title, setTitle] = useState(defaultValues?.title ?? '')
+  const [description, setDescription] = useState(defaultValues?.description ?? '')
   const [order, setOrder] = useState(defaultValues?.order?.toString() ?? '')
   const [status, setStatus] = useState<ModuleFormValues['status']>(defaultValues?.status ?? 'ACTIVE')
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submissionStatus, setSubmissionStatus] = useState<SubmissionStatus>('idle')
+  const [submissionError, setSubmissionError] = useState('')
 
   function clearFieldError(field: keyof ModuleFormValues) {
     setFieldErrors((current) => ({ ...current, [field]: undefined }))
@@ -51,6 +55,9 @@ export function ModuleForm({ mode = 'create', moduleId, courseId, defaultValues,
     const parsedOrder = Number(order)
 
     if (!title.trim()) errors.title = 'O título é obrigatório.'
+    else if (title.trim().length > 200) errors.title = 'Use no máximo 200 caracteres.'
+    if (!description.trim()) errors.description = 'A descrição é obrigatória.'
+    else if (description.trim().length > 300) errors.description = 'Use no máximo 300 caracteres.'
     if (!order.trim()) errors.order = 'A ordem é obrigatória.'
     else if (!Number.isSafeInteger(parsedOrder) || parsedOrder < 1) {
       errors.order = 'Informe um número inteiro maior que zero.'
@@ -68,14 +75,16 @@ export function ModuleForm({ mode = 'create', moduleId, courseId, defaultValues,
 
     setIsSubmitting(true)
     try {
-      await onSubmit({ title: title.trim(), order: parsedOrder, status })
+      await onSubmit({ title: title.trim(), description: description.trim(), order: parsedOrder, status })
       if (!isEditing) {
         setTitle('')
+        setDescription('')
         setOrder('')
         setStatus('ACTIVE')
       }
       setSubmissionStatus('success')
-    } catch {
+    } catch (error) {
+      setSubmissionError(getAuthErrorMessage(error, 'Não foi possível salvar o módulo.'))
       setSubmissionStatus('error')
     } finally {
       setIsSubmitting(false)
@@ -108,6 +117,15 @@ export function ModuleForm({ mode = 'create', moduleId, courseId, defaultValues,
             {fieldErrors.title && (
               <p id={`${id}-title-error`} className="text-body-sm text-destructive-text">{fieldErrors.title}</p>
             )}
+          </div>
+
+          <div className="space-y-2">
+            <label htmlFor={`${id}-description`} className="block text-label-md">Descrição</label>
+            <Textarea id={`${id}-description`} name="description" value={description} required maxLength={300}
+              disabled={isSubmitting} aria-invalid={Boolean(fieldErrors.description)}
+              aria-describedby={fieldErrors.description ? `${id}-description-error` : undefined}
+              onChange={(event) => { setDescription(event.target.value); clearFieldError('description') }} />
+            {fieldErrors.description && <p id={`${id}-description-error`} className="text-body-sm text-destructive-text">{fieldErrors.description}</p>}
           </div>
 
           <div className="space-y-2">
@@ -190,7 +208,7 @@ export function ModuleForm({ mode = 'create', moduleId, courseId, defaultValues,
             <Alert variant="destructive">
               <CircleAlert aria-hidden="true" />
               <AlertTitle>{isEditing ? 'Não foi possível salvar o módulo' : 'Não foi possível criar o módulo'}</AlertTitle>
-              <AlertDescription>Confira os dados e tente novamente.</AlertDescription>
+              <AlertDescription>{submissionError}</AlertDescription>
             </Alert>
           )}
         </form>

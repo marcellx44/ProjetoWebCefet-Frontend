@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { CourseForm, type CourseFormCategory } from '@/components/CourseForm/CourseForm'
+import { Link, useNavigate, useOutletContext } from 'react-router'
+import { CourseForm } from '@/components/CourseForm/CourseForm'
+import type { InstructorCoursesContext } from '@/components/InstructorCourseProvider/InstructorCourseProvider'
 import { PageHeader } from '@/components/PageHeader/PageHeader'
 import {
   Breadcrumb,
@@ -11,15 +11,9 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
 
-// Dados de exemplo até a integração com o serviço de categorias.
-const categories: readonly CourseFormCategory[] = [
-  { id: 'backend', name: 'Backend', isActive: true },
-  { id: 'devops', name: 'DevOps', isActive: true },
-]
-
 export function CriarCurso() {
   const navigate = useNavigate()
-  const [message, setMessage] = useState('')
+  const { categories, createCourse } = useOutletContext<InstructorCoursesContext>()
 
   return (
     <div className="flex min-w-0 flex-col gap-5 pb-8">
@@ -48,12 +42,14 @@ export function CriarCurso() {
       </div>
 
       <CourseForm
-        categories={categories}
+        categories={categories.map((category) => ({ ...category, isActive: category.status === 'ACTIVE' }))}
         onCancel={() => navigate('/instrutor/cursos')}
-        onSubmit={() => setMessage('O cadastro de cursos ainda não está disponível. Nenhum curso foi salvo.')}
+        onSubmit={async (values) => {
+          const course = await createCourse(values)
+          navigate(`/instrutor/cursos/${course.id}/editar`)
+        }}
       />
 
-      <p role="status" className="text-body-sm text-muted-foreground empty:hidden">{message}</p>
     </div>
   )
 }

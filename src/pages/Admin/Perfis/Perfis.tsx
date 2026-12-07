@@ -10,8 +10,8 @@ import { Card } from "@/components/ui/card"
 import { getAuthErrorMessage } from "@/lib/authError"
 import { profileService } from "@/services/profileService"
 import type { Profile, ProfileRole } from "@/types/profile"
-import { CircleAlert, GraduationCap, KeyRound, Plus, Shield, User, type LucideIcon } from "lucide-react"
-import { useLocation, useNavigate } from "react-router"
+import { CircleAlert, GraduationCap, KeyRound, Pencil, Plus, Shield, User, type LucideIcon } from "lucide-react"
+import { Link, useLocation, useNavigate } from "react-router"
 
 const visualPorRole: Record<ProfileRole,
     { icone: LucideIcon; variante: 'default' | 'secondary' | 'outline' }> =
@@ -135,6 +135,15 @@ export const Perfis = () => {
                                 variant="outline"
                                 className="h-9 w-full min-w-0 border-input bg-card px-4 text-label-sm"
                                 onClick={() => setPerfilEmEdicao(perfil)}
+                            >
+                                <Pencil className="size-4" />
+                                Editar perfil
+                            </Button>
+                            <Button
+                                variant="outline"
+                                className="h-9 w-full min-w-0 border-input bg-card px-4 text-label-sm"
+                                nativeButton={false}
+                                render={<Link to={`/admin/perfis/${perfil.id}`} />}
                             >
                                 <KeyRound className="size-4" />
                                 Editar permissões

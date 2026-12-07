@@ -14,6 +14,7 @@ export interface OptionDraft {
 
 export interface QuestionDraft {
   key: string
+  id?: number
   statement: string
   options: OptionDraft[]
 }

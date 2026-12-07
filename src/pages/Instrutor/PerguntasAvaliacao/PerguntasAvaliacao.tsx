@@ -32,12 +32,11 @@ const novaPergunta = (): QuestionDraft => ({
 
 const paraRascunhos = (perguntas: Question[]): QuestionDraft[] => {
   if (perguntas.length === 0) return [novaPergunta()]
-  return [...perguntas]
-    .sort((primeira, segunda) => primeira.order - segunda.order)
-    .map((pergunta) => ({
+  return perguntas.map((pergunta) => ({
       key: String(pergunta.id),
-      statement: pergunta.statement,
-      options: pergunta.options.map((option) => ({ key: String(option.id), text: option.text, isCorrect: option.isCorrect })),
+      id: pergunta.id,
+      statement: pergunta.question,
+      options: pergunta.options.map((option) => ({ key: String(option.id), text: option.description, isCorrect: option.isCorrect })),
     }))
 }
 
@@ -60,6 +59,7 @@ export const PerguntasAvaliacao = () => {
   const coursePath = `/instrutor/cursos/${encodeURIComponent(String(course.id))}`
 
   const [perguntas, setPerguntas] = useState<QuestionDraft[] | null>(null)
+  const [idsCarregados, setIdsCarregados] = useState<number[]>([])
   const [erros, setErros] = useState<Record<string, string | undefined>>({})
   const [erroCarregar, setErroCarregar] = useState('')
   const [salvando, setSalvando] = useState(false)
@@ -72,13 +72,15 @@ export const PerguntasAvaliacao = () => {
     async function carregar() {
       try {
         const lista = await questionService.list(assessmentId)
-        if (ativo) setPerguntas(paraRascunhos(lista))
+        if (ativo) {
+          setPerguntas(paraRascunhos(lista))
+          setIdsCarregados(lista.map((pergunta) => pergunta.id))
+        }
       } catch (erro) {
         if (!ativo) return
         const codigo = statusDoErro(erro)
         if (codigo === 401) navigate('/login', { replace: true })
         else if (codigo === 403) navigate('/403', { replace: true })
-        else if (codigo === 404) setPerguntas([novaPergunta()])
         else setErroCarregar(getAuthErrorMessage(erro, 'Não foi possível carregar as perguntas.'))
       }
     }
@@ -117,14 +119,37 @@ export const PerguntasAvaliacao = () => {
     if (Object.keys(novosErros).length > 0) return
 
     setSalvando(true)
+    setErroSalvar('')
     try {
-      const salvas = await questionService.save(assessmentId, {
-        questions: perguntas.map((pergunta) => ({
-          statement: pergunta.statement.trim(),
-          options: pergunta.options.map((option) => ({ text: option.text.trim(), isCorrect: option.isCorrect })),
-        })),
-      })
-      setPerguntas(paraRascunhos(salvas))
+      const atualizadas = [...perguntas]
+      for (let index = 0; index < atualizadas.length; index += 1) {
+        const pergunta = atualizadas[index]
+        const payload = {
+          question: pergunta.statement.trim(),
+          type: 'MULTIPLE_CHOICE' as const,
+          options: pergunta.options.map((option) => ({
+            description: option.text.trim(),
+            isCorrect: option.isCorrect,
+          })),
+        }
+        const salva = pergunta.id === undefined
+          ? await questionService.create(assessmentId, payload)
+          : await questionService.update(assessmentId, pergunta.id, payload)
+        atualizadas[index] = { ...pergunta, id: salva.id }
+        setPerguntas([...atualizadas])
+        setIdsCarregados((atuais) => atuais.includes(salva.id) ? atuais : [...atuais, salva.id])
+      }
+
+      const idsAtuais = new Set(atualizadas.flatMap((pergunta) => pergunta.id === undefined ? [] : [pergunta.id]))
+      for (const id of idsCarregados) {
+        if (!idsAtuais.has(id)) {
+          await questionService.delete(assessmentId, id)
+          setIdsCarregados((atuais) => atuais.filter((item) => item !== id))
+        }
+      }
+
+      setIdsCarregados([...idsAtuais])
+      setPerguntas(atualizadas.map((pergunta) => ({ ...pergunta, key: pergunta.id === undefined ? pergunta.key : String(pergunta.id) })))
       setStatus('success')
     } catch (erro) {
       const codigo = statusDoErro(erro)
@@ -194,7 +219,7 @@ export const PerguntasAvaliacao = () => {
         <form noValidate onSubmit={salvar} aria-busy={salvando} className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-3">
           <div className="min-w-0 space-y-4 lg:col-span-2">
             <p className="break-all font-mono text-mono-label text-muted-foreground">
-              GET /assessments/{encodeURIComponent(assessmentId)}/questions
+              GET /assessments/{encodeURIComponent(assessmentId)}/questions · POST/PUT/DELETE por pergunta
             </p>
 
             {perguntas.map((pergunta, index) => (
@@ -246,7 +271,7 @@ export const PerguntasAvaliacao = () => {
                 </div>
 
                 <p className="break-all font-mono text-mono-label text-muted-foreground">
-                  PUT /assessments/{encodeURIComponent(assessmentId)}/questions
+                  POST/PUT/DELETE /assessments/{encodeURIComponent(assessmentId)}/questions
                 </p>
 
                 {quantidadeComErro > 0 && (

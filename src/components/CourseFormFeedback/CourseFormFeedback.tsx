@@ -1,7 +1,7 @@
 import { CircleAlert } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 
-export type CourseFormError = 'duplicate-title' | 'inactive-category' | 'submission-failed'
+export type CourseFormError = string
 
 interface CourseFormFeedbackProps {
   error?: CourseFormError | null
@@ -25,7 +25,7 @@ const messages: Record<CourseFormError, { title: string; description: string }> 
 export function CourseFormFeedback({ error }: CourseFormFeedbackProps) {
   if (!error) return null
 
-  const message = messages[error]
+  const message = messages[error] ?? { title: 'Não foi possível salvar o curso', description: error }
 
   return (
     <Alert variant="destructive">

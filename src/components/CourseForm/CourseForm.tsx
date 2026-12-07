@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
+import { getAuthErrorMessage } from '@/lib/authError'
 
 export type CourseLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
 
@@ -66,7 +67,9 @@ export function CourseForm({ categories, defaultValues, onSubmit, onCancel }: Co
     const errors: FieldErrors = {}
     const selectedCategory = activeCategories.find((category) => category.id === categoryId)
     if (!title.trim()) errors.title = 'O título é obrigatório.'
+    else if (title.trim().length > 150) errors.title = 'Use no máximo 150 caracteres.'
     if (!description.trim()) errors.description = 'A descrição é obrigatória.'
+    else if (description.trim().length > 200) errors.description = 'Use no máximo 200 caracteres.'
     if (categoryId === null) errors.categoryId = 'Selecione uma categoria.'
     else if (!selectedCategory) {
       errors.categoryId = 'Selecione uma categoria ativa.'
@@ -91,8 +94,8 @@ export function CourseForm({ categories, defaultValues, onSubmit, onCancel }: Co
         level,
       })
       setSubmitError(result ?? null)
-    } catch {
-      setSubmitError('submission-failed')
+    } catch (error) {
+      setSubmitError(getAuthErrorMessage(error, 'Não foi possível salvar o curso. Tente novamente.'))
     } finally {
       setIsSubmitting(false)
     }
@@ -102,7 +105,7 @@ export function CourseForm({ categories, defaultValues, onSubmit, onCancel }: Co
     <div className="flex w-full min-w-0 flex-col gap-5">
       <Card>
         <CardContent>
-          <form aria-label="Criar curso" aria-busy={isSubmitting} noValidate onSubmit={handleSubmit} className="space-y-5">
+          <form aria-label={defaultValues ? 'Editar curso' : 'Criar curso'} aria-busy={isSubmitting} noValidate onSubmit={handleSubmit} className="space-y-5">
             <div className="space-y-2">
               <label htmlFor={`${id}-title`} className="block text-label-md">Título</label>
               <Input
@@ -215,9 +218,9 @@ export function CourseForm({ categories, defaultValues, onSubmit, onCancel }: Co
 
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="flex flex-wrap items-center gap-2 font-mono text-mono-label text-muted-foreground">
-                <span>POST /courses</span>
+                <span>{defaultValues ? 'PATCH /courses/:id' : 'POST /courses'}</span>
                 <ArrowRight aria-hidden="true" className="size-3" />
-                <span>201 · isPublished: false</span>
+                <span>{defaultValues ? '200' : '201 · isPublished: false'}</span>
               </p>
               <div className="flex flex-wrap justify-end gap-2">
                 <Button type="button" variant="ghost" size="lg" disabled={isSubmitting} onClick={onCancel}>
@@ -227,7 +230,7 @@ export function CourseForm({ categories, defaultValues, onSubmit, onCancel }: Co
                   {isSubmitting
                     ? <LoaderCircle aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
                     : <Check aria-hidden="true" />}
-                  {isSubmitting ? 'Criando...' : 'Criar curso'}
+                  {isSubmitting ? 'Salvando...' : defaultValues ? 'Salvar curso' : 'Criar curso'}
                 </Button>
               </div>
             </div>

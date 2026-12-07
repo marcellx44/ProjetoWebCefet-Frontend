@@ -49,8 +49,8 @@ export function EditarAula({ basePath = '/instrutor/cursos' }: { basePath?: stri
     }, { replace: true })
   }
 
-  function handleSaveLesson(values: LessonFormValues) {
-    updateLesson(lessonId, values)
+  async function handleSaveLesson(values: LessonFormValues) {
+    await updateLesson(lessonId, values)
     navigate(editorPath)
   }
 

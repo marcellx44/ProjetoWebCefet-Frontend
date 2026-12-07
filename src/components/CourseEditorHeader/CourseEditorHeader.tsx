@@ -47,7 +47,7 @@ export function CourseEditorHeader({ course, onSave, basePath = '/instrutor/curs
         acao={(
           <Button type="button" size="lg" onClick={onSave}>
             <Check aria-hidden="true" />
-            Salvar
+            Editar detalhes
           </Button>
         )}
       />

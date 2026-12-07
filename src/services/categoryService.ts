@@ -1,10 +1,15 @@
 import api from '@/lib/api'
-import type { Category, CreateCategoryPayload, PaginatedCategories, UpdateCategoryPayload } from '@/types/category'
+import type { Category, CreateCategoryPayload, PaginatedCategories, UpdateCategoryPayload, CategoryStatus } from '@/types/category'
+
+export interface CategoryFilters {
+    name?: string
+    status?: CategoryStatus
+}
 
 export const categoryService = {
-    async list(page: number, limit: number, signal: AbortSignal): Promise<PaginatedCategories> {
+    async list(page: number, limit: number, signal: AbortSignal, filters: CategoryFilters = {}): Promise<PaginatedCategories> {
         const { data } = await api.get<PaginatedCategories>('/categories', {
-            params: { page, limit, sortBy: 'name', order: 'asc' },
+            params: { ...filters, page, limit, sortBy: 'name', order: 'asc' },
             signal,
         })
         return data
@@ -18,5 +23,9 @@ export const categoryService = {
     async update(id: number, payload: UpdateCategoryPayload): Promise<Category> {
         const { data } = await api.patch<Category>(`/categories/${id}`, payload)
         return data
+    },
+
+    async delete(id: number): Promise<void> {
+        await api.delete(`/categories/${id}`)
     },
 }

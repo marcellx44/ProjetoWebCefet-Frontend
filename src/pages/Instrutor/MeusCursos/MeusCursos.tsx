@@ -1,50 +1,14 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useNavigate, useOutletContext } from 'react-router'
 import { Plus } from 'lucide-react'
-import { CourseCard, type CourseCardData } from '@/components/CourseCard/CourseCard'
+import { CourseCard } from '@/components/CourseCard/CourseCard'
 import {
   CourseFilters,
   type CourseFilterValues,
 } from '@/components/CourseFilters/CourseFilters'
 import { PageHeader } from '@/components/PageHeader/PageHeader'
 import { Button } from '@/components/ui/button'
-
-interface InstructorCourse extends CourseCardData {
-  level: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
-}
-
-const courses: readonly InstructorCourse[] = [
-  {
-    id: 1,
-    title: 'NestJS do Zero',
-    category: 'Backend',
-    description: 'APIs REST com NestJS, Knex e PostgreSQL.',
-    level: 'INTERMEDIATE',
-    status: 'PUBLISHED',
-  },
-  {
-    id: 2,
-    title: 'Docker para Devs',
-    category: 'DevOps',
-    description: 'Containers, imagens e docker compose.',
-    level: 'BEGINNER',
-    status: 'PUBLISHED',
-  },
-  {
-    id: 3,
-    title: 'Microsserviços com Nest',
-    category: 'Backend',
-    description: 'Comunicação entre serviços com NestJS.',
-    level: 'ADVANCED',
-    status: 'DRAFT',
-  },
-]
-
-const categoryOptions = [
-  { value: 'all', label: 'todas' },
-  { value: 'backend', label: 'Backend' },
-  { value: 'devops', label: 'DevOps' },
-]
+import type { InstructorCoursesContext } from '@/components/InstructorCourseProvider/InstructorCourseProvider'
 
 const levelOptions = [
   { value: 'all', label: 'todos' },
@@ -55,6 +19,8 @@ const levelOptions = [
 
 export function MeusCursos() {
   const navigate = useNavigate()
+  const { courses, categories } = useOutletContext<InstructorCoursesContext>()
+  const categoryOptions = [{ value: 'all', label: 'todas' }, ...categories.map((category) => ({ value: String(category.id), label: category.name }))]
   const [filters, setFilters] = useState<CourseFilterValues>({
     category: 'all',
     level: 'all',
@@ -63,13 +29,13 @@ export function MeusCursos() {
   const visibleCourses = useMemo(
     () => courses.filter((course) => {
       const matchesCategory = filters.category === 'all'
-        || course.category.toLowerCase() === filters.category
+        || String(course.categoryId) === filters.category
       const matchesLevel = filters.level === 'all'
         || course.level.toLowerCase() === filters.level
 
       return matchesCategory && matchesLevel
     }),
-    [filters],
+    [courses, filters],
   )
 
   return (

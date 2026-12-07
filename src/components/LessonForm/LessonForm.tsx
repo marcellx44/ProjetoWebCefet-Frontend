@@ -16,6 +16,7 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
 import { getYoutubeVideoId } from '@/lib/youtube'
+import { getAuthErrorMessage } from '@/lib/authError'
 
 export type LessonFormModule = Pick<CourseModule, 'id' | 'title' | 'order'>
 
@@ -55,6 +56,7 @@ export function LessonForm({ mode = 'create', lessonId, modules, defaultValues, 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submissionStatus, setSubmissionStatus] = useState<SubmissionStatus>('idle')
+  const [submissionError, setSubmissionError] = useState('')
   const moduleOptions = [...modules].sort((first, second) => first.order - second.order)
   const moduleError = modules.some((module) => module.id === moduleId) ? undefined : fieldErrors.moduleId
 
@@ -101,7 +103,8 @@ export function LessonForm({ mode = 'create', lessonId, modules, defaultValues, 
         ...(parsedOrder === undefined ? {} : { order: parsedOrder }),
       })
       setSubmissionStatus('success')
-    } catch {
+    } catch (error) {
+      setSubmissionError(getAuthErrorMessage(error, 'Não foi possível salvar a aula.'))
       setSubmissionStatus('error')
     } finally {
       setIsSubmitting(false)
@@ -300,7 +303,7 @@ export function LessonForm({ mode = 'create', lessonId, modules, defaultValues, 
         <Alert variant="destructive">
           <CircleAlert aria-hidden="true" />
           <AlertTitle>{isEditing ? 'Não foi possível salvar a aula' : 'Não foi possível criar a aula'}</AlertTitle>
-          <AlertDescription>Tente novamente em instantes.</AlertDescription>
+          <AlertDescription>{submissionError}</AlertDescription>
         </Alert>
       )}
     </div>

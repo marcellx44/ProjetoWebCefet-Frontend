@@ -20,6 +20,16 @@ export interface AssessmentAttempt {
   createdAt: string
 }
 
+export interface InstructorAssessmentAttempt {
+  id: number
+  name: string
+  email: string
+  score: number
+  attemptNumber: number
+  createdAt: string
+  status: 'APROVADO' | 'REPROVADO' | 'EM ANDAMENTO'
+}
+
 export interface AssessmentQuestion {
   id: number
   question: string

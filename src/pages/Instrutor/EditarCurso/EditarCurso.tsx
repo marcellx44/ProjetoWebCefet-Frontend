@@ -5,7 +5,7 @@ import { CourseModules } from '@/components/CourseModules/CourseModules'
 import { CourseAssessments } from '@/components/CourseAssessments/CourseAssessments'
 import { CoursePublicationPanel } from '@/components/CoursePublicationPanel/CoursePublicationPanel'
 import { CourseEditorHeader } from '@/components/CourseEditorHeader/CourseEditorHeader'
-import { CourseDetails } from '@/components/CourseDetails/CourseDetails'
+import { CourseForm } from '@/components/CourseForm/CourseForm'
 import { Card, CardContent } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
@@ -15,7 +15,7 @@ interface EditarCursoProps {
 }
 
 export function EditarCurso({ initialTab = 'modules', basePath = '/instrutor/cursos' }: EditarCursoProps) {
-  const { course, updateAssessment } = useOutletContext<InstructorCourseContext>()
+  const { course, categories, updateCourse, updateAssessment, publish, unpublish } = useOutletContext<InstructorCourseContext>()
   const location = useLocation()
   const navigate = useNavigate()
   const [message, setMessage] = useState('')
@@ -28,7 +28,7 @@ export function EditarCurso({ initialTab = 'modules', basePath = '/instrutor/cur
       <CourseEditorHeader
         course={course}
         basePath={basePath}
-        onSave={() => setMessage('Ainda não é possível salvar alterações neste curso. Nenhuma alteração foi salva.')}
+        onSave={() => setActiveTab('details')}
       />
 
       <p role="status" className="text-body-sm text-muted-foreground empty:hidden">{message}</p>
@@ -60,7 +60,17 @@ export function EditarCurso({ initialTab = 'modules', basePath = '/instrutor/cur
           <div className="grid min-w-0 grid-cols-1 items-start gap-6 lg:grid-cols-3">
             <div className="min-w-0 lg:col-span-2">
               <TabsContent value="details">
-                <CourseDetails course={course} />
+                <CourseForm
+                  key={course.updatedAt}
+                  categories={categories.map((category) => ({ ...category, isActive: category.status === 'ACTIVE' }))}
+                  defaultValues={course}
+                  onCancel={() => setActiveTab('modules')}
+                  onSubmit={async (values) => {
+                    setMessage('')
+                    await updateCourse({ ...values, categoryId: Number(values.categoryId) })
+                    setMessage('Curso salvo com sucesso.')
+                  }}
+                />
               </TabsContent>
 
               <TabsContent value="modules">
@@ -92,8 +102,8 @@ export function EditarCurso({ initialTab = 'modules', basePath = '/instrutor/cur
                 isCategoryActive: course.isCategoryActive,
                 isInstructorActive: course.isInstructorActive,
               }}
-              onPublish={() => setMessage('A publicação de cursos ainda não está disponível. Nenhuma alteração foi salva.')}
-              onUnpublish={() => setMessage('A despublicação de cursos ainda não está disponível. Nenhuma alteração foi salva.')}
+              onPublish={publish}
+              onUnpublish={unpublish}
               onDelete={() => navigate(`${coursePath}/excluir`, { state: { returnTo: location.pathname } })}
             />
           </div>
