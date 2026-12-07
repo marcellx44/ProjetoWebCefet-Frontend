@@ -4,6 +4,12 @@ import type { User } from '@/types/user'
 
 type CertificateCourse = { id: number; title: string }
 
+export interface CertificateFilters {
+  userId?: number
+  courseId?: number
+  status?: Certificate['status']
+}
+
 export const certificateService = {
   async listMine(_accessToken: string): Promise<Certificate[]> {
     const { data } = await api.get<PaginatedCertificates>('/certificates', {
@@ -16,9 +22,9 @@ export const certificateService = {
     return `${api.defaults.baseURL}/certificates/verify/${encodeURIComponent(code)}`
   },
 
-  async list(page: number, limit: number, signal: AbortSignal): Promise<PaginatedCertificates> {
+  async list(page: number, limit: number, signal: AbortSignal, filters: CertificateFilters = {}): Promise<PaginatedCertificates> {
     const { data } = await api.get<PaginatedCertificates>('/certificates', {
-      params: { page, limit, sortBy: 'id', order: 'desc' },
+      params: { ...filters, page, limit, sortBy: 'id', order: 'desc' },
       signal,
     })
     return data
